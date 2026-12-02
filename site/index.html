@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamo Tracing Benchmarks</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface-1: #fcfcfb;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11,11,11,0.10);
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-7: #6250d6;
+  --series-other: #a9a79f;
+  --dyn-1: #1c5cab;
+  --dyn-2: #2a78d6;
+  --dyn-3: #5598e7;
+  --dyn-4: #86b6ef;
+  --aot-1: #a23564;
+  --aot-2: #c35481;
+  --aot-3: #e6739f;
+  --good: #0ca30c;
+  --good-text: #006300;
+  --critical: #d03b3b;
+  --banner-bg: #fff4d6;
+  --banner-ink: #5a4100;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface-1: #1a1a19;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255,255,255,0.10);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #0ca30c;
+    --series-7: #9085e9;
+    --series-other: #6b6a65;
+    --dyn-1: #256abf;
+    --dyn-2: #3987e5;
+    --dyn-3: #6da7ec;
+    --dyn-4: #b7d3f6;
+    --aot-1: #ac3e6c;
+    --aot-2: #ce5d8a;
+    --aot-3: #f07ca8;
+    --good: #0ca30c;
+    --good-text: #0ca30c;
+    --critical: #d03b3b;
+    --banner-bg: #3a2e0c;
+    --banner-ink: #f5dc9c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface-1: #1a1a19;
+  --text-primary: #f0efec;
+  --text-secondary: #c3c2b7;
+  --text-muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255,255,255,0.10);
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #0ca30c;
+  --series-7: #9085e9;
+  --series-other: #6b6a65;
+  --dyn-1: #256abf;
+  --dyn-2: #3987e5;
+  --dyn-3: #6da7ec;
+  --dyn-4: #b7d3f6;
+  --aot-1: #ac3e6c;
+  --aot-2: #ce5d8a;
+  --aot-3: #f07ca8;
+  --good: #0ca30c;
+  --good-text: #0ca30c;
+  --critical: #d03b3b;
+  --banner-bg: #3a2e0c;
+  --banner-ink: #f5dc9c;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--page);
+  color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: inherit; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 20px 0 12px; }
+header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+header .sub { color: var(--text-secondary); font-size: 13px; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+nav a, .btn {
+  text-decoration: none; padding: 6px 10px; border-radius: 6px; color: var(--text-secondary);
+  border: 1px solid transparent; background: none; font: inherit; cursor: pointer;
+}
+nav a:hover, .btn:hover { color: var(--text-primary); background: var(--surface-1); border-color: var(--border); }
+nav a[aria-current="page"] { color: var(--text-primary); background: var(--surface-1); border-color: var(--border); font-weight: 600; }
+
+.banner {
+  background: var(--banner-bg); color: var(--banner-ink); border-radius: 8px;
+  padding: 8px 12px; margin: 4px 0 16px; font-size: 13px;
+}
+
+.card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; margin-bottom: 16px; min-width: 0;
+}
+.card h2 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+.card .desc { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin-top: 2px; }
+.tile .delta { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+
+.delta-worse, .tile .delta.delta-worse { color: var(--critical); }
+.delta-better, .tile .delta.delta-better { color: var(--good-text); }
+.status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.status i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.legend .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.legend .grp b { font-weight: 600; color: var(--text-primary); }
+
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.grid-2 .card { margin-bottom: 0; }
+
+
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--text-secondary); font-weight: 500; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.changed td { background: color-mix(in srgb, var(--critical) 7%, transparent); }
+
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; margin-top: 10px; }
+select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.empty { color: var(--text-secondary); padding: 8px 0; }
+
+.tip {
+  position: fixed; z-index: 10; pointer-events: none; display: none;
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  max-width: min(360px, calc(100vw - 16px));
+}
+.tip .t { font-weight: 600; margin-bottom: 4px; }
+.tip .r { display: flex; justify-content: space-between; gap: 16px; }
+.tip .r span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); min-width: 0; overflow-wrap: anywhere; }
+.tip .r span:last-child { white-space: nowrap; }
+.tip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
+.sel { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; }
+.sel label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-secondary); min-width: 0; }
+.sel select { max-width: 100%; }
+.cmp-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
+.cmp-head .k { color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.cmp-head .v { margin-top: 2px; }
+.note { background: var(--banner-bg); color: var(--banner-ink); border-radius: 8px; padding: 8px 12px; margin-top: 12px; font-size: 13px; }
+.hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.hero .value { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+.hero .sub2 { color: var(--text-secondary); font-size: 13px; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--text-primary); }
+th .arr { color: var(--text-muted); font-size: 11px; margin-left: 3px; }
+td.muted { color: var(--text-muted); }
+.badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px; text-decoration: none;
+  border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.badge.delta-worse { border-color: color-mix(in srgb, var(--critical) 40%, transparent); }
+.badge.delta-better { border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 13px; cursor: pointer; }
+.multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.multiples .card { margin-bottom: 0; }
+.multiples h3 { font-size: 14px; font-weight: 600; margin: 0 0 6px; overflow-wrap: anywhere; }
+.help h3 { font-size: 14px; margin: 18px 0 6px; }
+.help p, .help li { color: var(--text-secondary); max-width: 760px; }
+.help dt { font-weight: 600; margin-top: 10px; }
+.help dd { margin: 2px 0 0; color: var(--text-secondary); max-width: 760px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Dynamo tracing benchmarks</h1>
+      <div class="sub" id="subtitle"></div>
+    </div>
+    <nav id="nav">
+      <a href="#/compare">Compare</a>
+      <a href="#/graphs">Graphs</a>
+      <a href="#/latest">Run details</a>
+      <a href="#/runs">Runs</a>
+      <a href="#/help">Help</a>
+      <button class="btn" id="theme" type="button" title="Switch theme">Theme: auto</button>
+    </nav>
+  </header>
+  <div id="banner"></div>
+  <main id="view"></main>
+  <footer id="footer"></footer>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<!-- Chart.js 4.4.1 UMD, vendored from https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js -->
+<script src="vendor/chart.umd.min.js"></script>
+<script src="data.js"></script>
+<script>
+"use strict";
+const D = window.DASH_DATA;
+const view = document.getElementById("view");
+const tip = document.getElementById("tip");
+const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)", "var(--series-6)", "var(--series-7)"];
+
+const METRICS = {
+  breakdown:     { label: "Compile time (breakdown)", unit: "s" },
+  total:         { label: "Total compile time (Dynamo + AOTAutograd)", unit: "s" },
+  dynamo_total:  { label: "Dynamo compile time (excluding AOTAutograd)", unit: "s" },
+  tracing:       { label: "Bytecode tracing", unit: "s" },
+  guard_build:   { label: "Guard build", unit: "s" },
+  restarts:      { label: "Restarts", unit: "s" },
+  other:         { label: "Other", unit: "s" },
+  guard_eval_us: { label: "Guard eval per call", unit: "µs" },
+  graphs:        { label: "Graphs", unit: "" },
+  graph_breaks:  { label: "Graph breaks", unit: "" },
+  recompiles:    { label: "Recompiles", unit: "" },
+  guard_count:   { label: "Guard count", unit: "" },
+  aot_autograd:  { label: "AOTAutograd", unit: "s" },
+  sub_variable_builder: { label: "Variable building", unit: "s" },
+  sub_fake:      { label: "Fake tensors", unit: "s" },
+  sub_fake_wrap: { label: "Fake tensor wrapping", unit: "s" },
+  sub_fake_prop: { label: "Fake tensor propagation", unit: "s" },
+  sub_create_proxy: { label: "Graph nodes", unit: "s" },
+  startup_compile_s: { label: "Startup compile", unit: "s" },
+  first_rep_total: { label: "First-repetition total", unit: "s" },
+  aot_metadata:  { label: "AOT metadata collection", unit: "s" },
+  aot_joint_graph: { label: "AOT joint graph", unit: "s" },
+  aot_other:     { label: "AOT graph capture, compile and other", unit: "s" },
+  guard_types_total: { label: "Guards (by-type walk)", unit: "" },
+};
+// One sentence per metric: Graphs and Compare show it under the selector, Help lists them all.
+const METRIC_DESC = {
+  breakdown: "Total compile time of each run, stacked: Dynamo's phases (tracing, guard build, restarts, other) in blue, then AOTAutograd's parts (metadata, joint graph, other) in pink. Each phase is a median over repetitions, so the stack can differ from the total by a fraction of a percent.",
+  total: "Time Dynamo spent compiling the model's first call: tracing, building guards and any restarts (plus AOTAutograd with aot_eager).",
+  dynamo_total: "Dynamo's own compile time: the total minus AOTAutograd, i.e. tracing, guard build, restarts and other. Same as the total under eager.",
+  tracing: "Time Dynamo spent stepping through the model's Python bytecode and recording the graph, excluding discarded attempts.",
+  guard_build: "Time spent turning the trace's assumptions into the guards checked on every later call.",
+  restarts: "Tracing work thrown away when Dynamo had to start a frame over, usually because of a graph break.",
+  other: "Compile time not in the named phases: frame setup, generating the new bytecode and resume functions, runtime asserts, bookkeeping. Computed as what's left over.",
+  guard_eval_us: "How long checking the guards takes on each call to the compiled model, in µs. Measured once per frame by PyTorch, so it's noisy.",
+  graphs: "Number of FX graphs Dynamo produced. More than one means the model was split.",
+  graph_breaks: "Number of places where Dynamo had to stop the graph and fall back to Python.",
+  recompiles: "Number of times a frame was compiled again because its guards failed.",
+  guard_count: "Total number of guards across all compiled frames.",
+  aot_autograd: "With aot_eager, time AOTAutograd spent re-tracing Dynamo's graph into an ATen graph (functionalization and metadata collection). Zero with eager.",
+  aot_metadata: "Part of AOTAutograd: a functionalized run of the graph on fake tensors that finds input mutations, aliasing and output metadata.",
+  aot_joint_graph: "Part of AOTAutograd, training only: tracing the joint forward + backward graph. Zero for these inference runs.",
+  aot_other: "\"AOTAutograd: other\": AOTAutograd time minus metadata collection and joint graph, i.e. graph capture, compile and other work PyTorch does not time separately (mostly re-tracing Dynamo's graph into an ATen graph with make_fx, functionalization and decompositions).",
+  sub_variable_builder: "Part of tracing: wrapping inputs, parameters, attributes and globals the first time Dynamo meets them, keyed by where they came from (their source). Includes fake-tensor wrapping.",
+  sub_fake: "Part of tracing: fake-tensor wrapping plus fake-tensor propagation.",
+  sub_fake_wrap: "Part of tracing: turning real tensors (inputs, weights, buffers) into fake tensors that keep only shape, dtype and device.",
+  sub_fake_prop: "Part of tracing: running each traced op on fake tensors to work out its output's shape and dtype.",
+  sub_create_proxy: "Part of tracing: adding a node to the FX graph for each traced op.",
+  startup_compile_s: "The first torch.compile call in a fresh process, on a tiny function: Dynamo's lazy imports and one-time setup.",
+  first_rep_total: "Total compile time of the first repetition in the model's process, the coldest one; the other metrics are medians over all repetitions.",
+  guard_types_total: "Number of leaf guards found by walking every guard tree; the Guards by type table splits it by guard type.",
+};
+
+// ---------- helpers ----------
+function fmt(metric, v) {
+  if (v == null) return "—";
+  const u = METRICS[metric].unit;
+  if (u === "s") return (v < 10 ? v.toFixed(2) : v.toFixed(1)) + " s";
+  if (u === "µs") return Math.round(v) + " µs";
+  return Math.round(v).toLocaleString();
+}
+function pct(r) { return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r * 100).toFixed(1) + "%"; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function shortDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+function commitLink(c) {
+  return `<a class="mono" href="https://github.com/pytorch/pytorch/commit/${esc(c)}" target="_blank" rel="noopener">${esc(c.slice(0, 11))}</a>`;
+}
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const r = tip.getBoundingClientRect();
+  let left = x + 14, top = y + 14;
+  if (left + r.width > innerWidth - 8) left = x - r.width - 14;
+  if (top + r.height > innerHeight - 8) top = y - r.height - 14;
+  tip.style.left = Math.max(8, left) + "px"; tip.style.top = Math.max(8, top) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+const lastIdx = D.runs.length - 1;
+function lastValid(arr) { for (let i = arr.length - 1; i >= 0; i--) if (arr[i] != null) return i; return -1; }
+
+// ---------- charts (Chart.js, vendored in vendor/) ----------
+// Colors come from the CSS tokens at render time; every chart is rebuilt on theme change.
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const seriesColor = k => css(`--series-${k + 1}`);
+const liveCharts = new Set();
+function destroyCharts() { for (const c of liveCharts) c.destroy(); liveCharts.clear(); }
+// Seconds tick label with decimals taken from the tick step, so adjacent labels never repeat.
+function secTick(value, index, ticks) {
+  const step = ticks.length > 1 ? Math.abs(ticks[1].value - ticks[0].value) : 1;
+  const dec = Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
+  return value === 0 ? "0s" : value.toFixed(dec) + "s";
+}
+function themeOpts() {
+  Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  Chart.defaults.font.size = 11.5;
+  Chart.defaults.color = css("--text-muted");
+  return { grid: css("--grid"), axis: css("--axis"), surface: css("--surface-1"), text2: css("--text-secondary"), text1: css("--text-primary") };
+}
+// Mount a chart in `container` at a fixed height (Chart.js handles width / resizes).
+function mountChart(container, height, ariaLabel, config) {
+  if (container._chart) { liveCharts.delete(container._chart); container._chart.destroy(); }
+  container.innerHTML = `<div style="position:relative;height:${height}px;width:100%"><canvas role="img" aria-label="${esc(ariaLabel)}"></canvas></div>`;
+  config.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: false }, config.options);
+  const c = new Chart(container.querySelector("canvas"), config);
+  container._chart = c; liveCharts.add(c);
+  return c;
+}
+// Our #tip as Chart.js's tooltip.
+function externalTip(html) {
+  return ({ chart, tooltip }) => {
+    if (!tooltip.opacity || !tooltip.dataPoints || !tooltip.dataPoints.length) { hideTip(); return; }
+    const r = chart.canvas.getBoundingClientRect();
+    showTip(html(tooltip.dataPoints[0].dataIndex), r.left + tooltip.caretX, r.top + tooltip.caretY);
+  };
+}
+// Text label (in a text token) drawn at the end of one data point: { index, text, horizontal }.
+const endLabelPlugin = {
+  id: "endLabel",
+  afterDatasetsDraw(chart, _a, o) {
+    if (!o || o.index == null || o.index < 0) return;
+    const metas = chart.getSortedVisibleDatasetMetas();
+    let pt = null;
+    for (const m of metas) { const e = m.data[o.index]; const v = m._parsed[o.index]; if (e && v && (o.horizontal ? v.x : v.y) != null && (o.horizontal ? v.x : v.y) > 0) pt = e; }
+    if (!pt) for (const m of metas) if (m.data[o.index]) pt = m.data[o.index];
+    if (!pt) return;
+    const ctx = chart.ctx; ctx.save();
+    ctx.fillStyle = o.color; ctx.font = `12px ${Chart.defaults.font.family}`; ctx.textBaseline = "middle";
+    const x = o.horizontal ? pt.x + 8 : pt.x + (pt.width || 0) / 2 + 6;
+    const y = o.horizontal ? pt.y : Math.max(chart.chartArea.top + 6, pt.y + (o.dy || 0));
+    ctx.fillText(o.text, x, y); ctx.restore();
+  },
+};
+// Model names above each horizontal bar.
+const rowLabelPlugin = {
+  id: "rowLabels",
+  afterDatasetsDraw(chart, _a, o) {
+    if (!o || !o.labels) return;
+    const meta = chart.getDatasetMeta(0), ctx = chart.ctx; ctx.save();
+    ctx.fillStyle = o.color; ctx.font = `12.5px ${Chart.defaults.font.family}`; ctx.textBaseline = "bottom";
+    meta.data.forEach((e, i) => { ctx.fillText(o.labels[i], chart.chartArea.left, e.y - e.height / 2 - 4); if (o.empty[i]) { ctx.fillStyle = o.muted; ctx.textBaseline = "middle"; ctx.fillText("No data: this run failed for this model", chart.chartArea.left, e.y); ctx.fillStyle = o.color; ctx.textBaseline = "bottom"; } });
+    ctx.restore();
+  },
+};
+Chart.register(endLabelPlugin, rowLabelPlugin);
+
+// Stacked bar datasets, one per bucket: 2px surface border on the end edge for the gaps,
+// rounded end on the outermost non-zero segment only.
+function stackDatasets(cols, labels, colors, surface, { horizontal = false, gapAfter = -1 } = {}) {
+  const top = i => { let t = -1; cols.forEach((c, k) => { if (c[i] > 0) t = k; }); return t; };
+  // Last non-zero segment of the first group, if a non-zero segment of the second group follows.
+  const boundary = i => {
+    if (gapAfter < 0 || !cols.slice(gapAfter + 1).some(c => c[i] > 0)) return -1;
+    let b = -1; for (let k = 0; k <= gapAfter; k++) if (cols[k][i] > 0) b = k; return b;
+  };
+  return labels.map((label, k) => ({
+    label, data: cols[k].map(v => (v > 0 ? v : null)), stack: "s",
+    backgroundColor: colors[k], hoverBackgroundColor: colors[k], borderColor: surface, borderSkipped: "start",
+    borderWidth: ctx => {
+      const w = top(ctx.dataIndex) === k ? 0 : boundary(ctx.dataIndex) === k ? 6 : 2;
+      return horizontal ? { right: w, left: 0, top: 0, bottom: 0 } : { top: w, left: 0, right: 0, bottom: 0 };
+    },
+    borderRadius: ctx => (top(ctx.dataIndex) === k ? 4 : 0),
+  }));
+}
+
+// Horizontal stacked bars, one row per model with its name above the bar and the total after it.
+// rows: [{ model, parts: [per segment], total }]; total == null means no data for that model.
+function hStack(container, { rows, labels, colors, aria, tick, totalText, tipHTML, gapAfter = -1, rowH = 52, drawBelow }) {
+  const T = themeOpts();
+  const cols = labels.map((_, k) => rows.map(r => (r.total == null ? null : r.parts[k])));
+  // Room on the right for the longest total label.
+  const mctx = document.createElement("canvas").getContext("2d");
+  mctx.font = `12px ${Chart.defaults.font.family}`;
+  const padR = Math.ceil(Math.max(40, ...rows.filter(r => r.total != null).map(r => mctx.measureText(totalText(r.total)).width))) + 14;
+  return mountChart(container, rows.length * rowH + 28, aria, {
+    type: "bar",
+    data: { labels: rows.map(r => r.model), datasets: stackDatasets(cols, labels, colors, T.surface, { horizontal: true, gapAfter }) },
+    options: {
+      indexAxis: "y", layout: { padding: { right: padR, top: 18 } },
+      datasets: { bar: { barThickness: 20 } },
+      interaction: { mode: "index", axis: "y", intersect: false },
+      scales: {
+        x: { stacked: true, beginAtZero: true, grid: { color: T.grid }, border: { display: false }, ticks: Object.assign({ maxTicksLimit: 7 }, tick) },
+        y: { stacked: true, display: false },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: false, external: externalTip(i => tipHTML(i)) },
+        rowLabels: { labels: rows.map(r => r.model), empty: rows.map(r => r.total == null), color: T.text1, muted: T.text2 },
+        endLabel: false,
+      },
+    },
+    plugins: [{ id: "totals", afterDatasetsDraw(ch) {
+      const ctx = ch.ctx; ctx.save(); ctx.fillStyle = T.text2; ctx.font = `12px ${Chart.defaults.font.family}`; ctx.textBaseline = "middle";
+      const xs = ch.scales.x, ys = ch.scales.y;
+      rows.forEach((r, i) => { if (r.total != null) ctx.fillText(totalText(r.total), xs.getPixelForValue(r.parts.reduce((a, p) => a + (p || 0), 0)) + 8, ys.getPixelForValue(i)); });
+      if (drawBelow) { ctx.font = `11px ${Chart.defaults.font.family}`; ctx.fillStyle = T.text2; ctx.textBaseline = "top"; drawBelow(ctx, xs, ys); }
+      ctx.restore();
+    } }],
+  });
+}
+// Compile time per model in one run: Dynamo's 4 phases, then AOTAutograd's parts.
+// "AOTAutograd: other" = AOTAutograd minus the timed parts, so the AOT parts add up to AOTAutograd.
+const SPLIT = [
+  { group: "Dynamo", label: "tracing", key: "tracing", color: "--dyn-1" },
+  { group: "Dynamo", label: "guard build", key: "guard_build", color: "--dyn-2" },
+  { group: "Dynamo", label: "restarts", key: "restarts", color: "--dyn-3" },
+  { group: "Dynamo", label: "other", key: "other", color: "--dyn-4" },
+  { group: "AOTAutograd", label: "metadata", key: "aot_metadata", color: "--aot-1" },
+  { group: "AOTAutograd", label: "joint graph", key: "aot_joint_graph", color: "--aot-2" },
+  { group: "AOTAutograd", label: "other", key: "aot_other", color: "--aot-3" },
+];
+const SPLIT_DYN = 4;   // first 4 entries are Dynamo
+// One model in run i, split into SPLIT's parts. aot_other comes from build_site
+// (AOTAutograd - metadata - joint graph), so the AOT parts add up to AOTAutograd.
+function splitRow(model, i) {
+  const v = D.values[model], aot = v.aot_autograd[i];
+  const dyn = SPLIT.slice(0, SPLIT_DYN).map(s => v[s.key][i]);
+  const split = aot != null && v.aot_metadata[i] != null && v.aot_other[i] != null;   // older runs have no AOT sub-timers
+  const aotParts = split ? [v.aot_metadata[i], v.aot_joint_graph[i] || 0, v.aot_other[i]] : [null, null, aot];
+  const dynTotal = dyn.reduce((a, p) => a + (p || 0), 0);
+  return { model, parts: [...dyn, ...aotParts], total: v.total[i], dynTotal, aotTotal: aot, split };
+}
+const splitRows = i => D.models.map(m => splitRow(m, i));
+const splitCols = rows => SPLIT.map((_, k) => rows.map(r => (r.total == null ? null : r.parts[k])));
+function splitLegendHTML() {
+  const grp = (name, items) => `<span class="grp"><b>${name}:</b>${items.map(s => `<span><i style="background:var(${s.color})"></i>${esc(s.label)}</span>`).join("")}</span>`;
+  return `<div class="legend" style="gap:6px 24px">${grp("Dynamo", SPLIT.slice(0, SPLIT_DYN))}${grp("AOTAutograd", SPLIT.slice(SPLIT_DYN))}</div>`;
+}
+function splitTipHTML(r, title = r.model, extra = "") {
+  if (r.total == null) return `<div class="t">${esc(title)}</div><div class="r"><span>No data</span><span></span></div>` + extra;
+  const pc = x => (r.total ? ` · ${(x / r.total * 100).toFixed(0)}%` : "");
+  const head = (name, x) => `<div class="r" style="font-weight:600;margin-top:4px"><span style="color:var(--text-primary)">${name}</span><span>${fmt("total", x)}${pc(x)}</span></div>`;
+  const line = k => `<div class="r" style="padding-left:8px"><span><i style="background:var(${SPLIT[k].color})"></i>${esc(SPLIT[k].label)}</span><span>${fmt("total", r.parts[k])}</span></div>`;
+  return `<div class="t">${esc(title)}</div>` +
+    head("Dynamo", r.dynTotal) + [0, 1, 2, 3].map(line).join("") +
+    head("AOTAutograd", r.aotTotal) + (r.split ? [4, 5, 6].filter(k => k !== 5 || r.parts[5]).map(line).join("") : `<div class="r" style="padding-left:8px"><span>not split in this run</span><span></span></div>`) +
+    `<div class="r" style="margin-top:6px;font-weight:600"><span style="color:var(--text-primary)">Total</span><span>${fmt("total", r.total)}</span></div>` + extra;
+}
+function stackedBars(container, rows) {
+  return hStack(container, {
+    rows, labels: SPLIT.map(s => s.group + ": " + s.label), colors: SPLIT.map(s => css(s.color)),
+    aria: "Compile time per model, split into Dynamo and AOTAutograd parts", tick: { callback: secTick },
+    totalText: t => fmt("total", t), tipHTML: i => splitTipHTML(rows[i]), gapAfter: SPLIT_DYN - 1, rowH: 66,
+    // Group subtotals under the bar, each only where its group is wide enough for the label.
+    drawBelow(ctx, xs, ys) {
+      rows.forEach((r, i) => {
+        if (r.total == null) return;
+        const y = ys.getPixelForValue(i) + 13, x0 = xs.getPixelForValue(0), x1 = xs.getPixelForValue(r.dynTotal);
+        const x2 = xs.getPixelForValue(r.dynTotal + (r.aotTotal || 0));
+        const put = (text, a, b) => { if (ctx.measureText(text).width <= b - a - 4) ctx.fillText(text, a, y); };
+        put(`Dynamo ${fmt("total", r.dynTotal)}`, x0, x1);
+        if (r.aotTotal) put(`AOT ${fmt("total", r.aotTotal)}`, x1 + 6, x2);
+      });
+    },
+  });
+}
+
+// Vertical stacked bars over runs for one model: one bar per run (oldest left), segments = the
+// Run details split (Dynamo parts in blue, a 6px gap, AOTAutograd parts in pink).
+function breakdownChart(container, { model, height = 180, onPick }) {
+  const T = themeOpts();
+  const v = D.values[model];
+  const rows = D.runs.map((_, i) => splitRow(model, i));
+  const li = lastValid(v.total);
+  mountChart(container, height, `Compile time breakdown per run, ${model}`, {
+    type: "bar",
+    data: { labels: D.runs.map(r => shortDate(r.date)), datasets: stackDatasets(splitCols(rows), SPLIT.map(s => s.group + ": " + s.label), SPLIT.map(s => css(s.color)), T.surface, { gapAfter: SPLIT_DYN - 1 }) },
+    options: {
+      layout: { padding: { right: 52 } },
+      datasets: { bar: { maxBarThickness: 24, categoryPercentage: 0.5, barPercentage: 1 } },
+      interaction: { mode: "index", intersect: false },
+      onClick: (e, els) => { if (els.length && onPick) onPick(els[0].index); },
+      onHover: (e, els) => { e.native.target.style.cursor = els.length && onPick ? "pointer" : "default"; },
+      scales: {
+        x: { stacked: true, grid: { display: false }, border: { color: T.axis }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
+        y: { stacked: true, beginAtZero: true, grid: { color: T.grid }, border: { display: false }, ticks: { callback: secTick, maxTicksLimit: 5 } },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: false, external: externalTip(i => splitTipHTML(rows[i], D.runs[i].date,
+          `<div class="r"><span>torch</span><span class="mono">${esc(D.runs[i].torch_commit.slice(0, 11))}</span></div>`)) },
+        endLabel: li < 0 ? false : { index: li, text: fmt("total", v.total[li]), color: T.text2, dy: 0 },
+      },
+    },
+  });
+}
+
+// Single-series line chart over runs.
+function lineChart(container, { values, metric, height = 170, label, onPick }) {
+  const T = themeOpts();
+  if (!values.some(x => x != null)) { container.innerHTML = ""; return; }
+  const color = seriesColor(0), isCount = METRICS[metric].unit === "";
+  const li = lastValid(values);
+  const isolated = i => values[i] != null && values[i - 1] == null && values[i + 1] == null;
+  mountChart(container, height, label || METRICS[metric].label, {
+    type: "line",
+    data: { labels: D.runs.map(r => shortDate(r.date)), datasets: [{
+      data: values, borderColor: color, backgroundColor: color, borderWidth: 2, spanGaps: false, tension: 0,
+      pointRadius: ctx => (ctx.dataIndex === li ? 4 : isolated(ctx.dataIndex) ? 3 : 0),
+      pointBorderColor: T.surface, pointBorderWidth: ctx => (ctx.dataIndex === li ? 2 : 0),
+      pointHoverRadius: 4, pointHoverBorderColor: T.surface, pointHoverBorderWidth: 2,
+    }] },
+    options: {
+      layout: { padding: { right: 58, top: 4 } },
+      interaction: { mode: "index", intersect: false },
+      onClick: (e, els) => { if (els.length && onPick) onPick(els[0].index); },
+      onHover: (e, els) => { e.native.target.style.cursor = els.length && onPick ? "pointer" : "default"; },
+      scales: {
+        x: { grid: { display: false }, border: { color: T.axis }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
+        y: { grace: "5%", grid: { color: T.grid }, border: { display: false },
+          beginAtZero: isCount, ticks: isCount ? { precision: 0, maxTicksLimit: 5 } : { maxTicksLimit: 5, callback: METRICS[metric].unit === "s" ? secTick : undefined, precision: METRICS[metric].unit === "µs" ? 0 : undefined } },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: false, external: externalTip(i => `<div class="t">${esc(D.runs[i].date)}</div>` +
+          `<div class="r"><span>${esc(label || METRICS[metric].label)}</span><span>${values[i] == null ? "no data" : fmt(metric, values[i])}</span></div>` +
+          `<div class="r"><span>torch</span><span class="mono">${esc(D.runs[i].torch_commit.slice(0, 11))}</span></div>`) },
+        endLabel: { index: li, text: fmt(metric, values[li]), color: T.text2 },
+      },
+    },
+  });
+}
+
+
+// ---------- backend ----------
+// The site shows aot_eager only (build_site exports nothing else).
+const BK = "aot_eager";
+function useBackend() {
+  const x = D.by_backend[BK];
+  D.values = x.values; D.status = x.status; D.guard_types = x.guard_types; D.flags = x.flags;
+}
+// Per-run metadata of the aot_eager run (load average, repetitions); falls back to the top level.
+const runInfo = r => (r.per_backend && r.per_backend[BK]) || r;
+const hasData = () => D.runs.length > 0 && !!(D.by_backend[BK] && D.by_backend[BK].has_data);
+function emptyCard(title) {
+  return `<section class="card"><h2>${esc(title)}</h2><p class="empty">No results yet. The models are compiled with backend="aot_eager"; results appear here after the first run finishes.</p></section>`;
+}
+
+
+// ---------- data shaping ----------
+// Per-run aggregate over all models; null when any model has no data that run.
+function suiteAgg(kind) {
+  return D.runs.map((_, i) => {
+    const xs = D.models.map(m => D.values[m].total[i]);
+    if (xs.some(v => v == null)) return null;
+    if (kind === "geomean") return Math.exp(xs.reduce((a, v) => a + Math.log(v), 0) / xs.length);
+    return xs.reduce((a, v) => a + v, 0) / xs.length;
+  });
+}
+// Geometric mean of each model's ratio cur/prev, over models with data in both runs.
+function geomeanRatio(i, j) {
+  const rs = D.models.map(m => [D.values[m].total[i], D.values[m].total[j]])
+    .filter(([a, b]) => a != null && b != null).map(([a, b]) => a / b);
+  return rs.length ? { r: Math.exp(rs.reduce((a, v) => a + Math.log(v), 0) / rs.length), n: rs.length } : null;
+}
+function statusChip(kind, text) {
+  const c = kind === "worse" ? "var(--critical)" : kind === "better" ? "var(--good)" : "var(--text-muted)";
+  const icon = kind === "worse" ? "▲ " : kind === "better" ? "▼ " : "";
+  return `<span class="status"><i style="background:${c}"></i>${icon}${esc(text)}</span>`;
+}
+
+
+// ---------- significance (PLAN.md §6) ----------
+const COUNT_METRICS = new Set(["graphs", "graph_breaks", "recompiles", "guard_count"]);
+const CMP_METRICS = ["total", "dynamo_total", "tracing", "guard_build", "restarts", "aot_autograd", "guard_eval_us", "graphs", "graph_breaks", "recompiles", "guard_count",
+  "sub_variable_builder", "sub_fake", "sub_create_proxy", "startup_compile_s", "first_rep_total",
+  "aot_metadata", "aot_other"];
+const MIN_HISTORY = 8;
+const BUSY_LOAD = 8;
+
+function quantile(sorted, q) {
+  const pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+// Past absolute run-to-run relative changes of one model × metric.
+function historyChanges(model, metric) {
+  const v = D.values[model][metric], out = [];
+  for (let k = 1; k < v.length; k++)
+    if (v[k] != null && v[k - 1] != null && v[k - 1] > 0) out.push(Math.abs(v[k] - v[k - 1]) / v[k - 1]);
+  return out;
+}
+// Noise threshold (relative) for comparing run i → run j.
+function threshold(model, metric, i, j) {
+  if (COUNT_METRICS.has(metric)) return { t: 0, src: "count" };
+  const ch = historyChanges(model, metric);
+  if (ch.length >= MIN_HISTORY) {
+    const s = ch.slice().sort((a, b) => a - b);
+    const q1 = quantile(s, 0.25), q3 = quantile(s, 0.75);
+    return { t: q3 + 1.5 * (q3 - q1), src: "history" };
+  }
+  // Fallback (§4): > 5% and > 3 × the combined repetition stddev.
+  const v = D.values[model], b = v[metric][i];
+  const sdi = v[metric + "_sd"][i] || 0, sdj = v[metric + "_sd"][j] || 0;
+  const noise = b > 0 ? 3 * Math.hypot(sdi, sdj) / b : 0;
+  return { t: Math.max(0.05, noise), src: "fallback" };
+}
+function compareRows(i, j, metric) {
+  return D.models.map(model => {
+    const v = D.values[model][metric];
+    const base = v[i], target = v[j];
+    const row = { model, base, target, change: null, thr: null, src: null, factor: null, sig: false };
+    if (base == null || target == null) return row;
+    if (base === 0) row.change = target === 0 ? 0 : null;
+    else row.change = (target - base) / base;
+    const th = threshold(model, metric, i, j);
+    row.thr = th.t; row.src = th.src;
+    if (th.src === "count") { row.sig = target !== base; row.factor = null; }
+    else if (row.change != null) { row.factor = th.t > 0 ? Math.abs(row.change) / th.t : null; row.sig = Math.abs(row.change) > th.t; }
+    return row;
+  });
+}
+function geomeanChange(i, j, metric) {
+  const rs = D.models.map(m => [D.values[m][metric][i], D.values[m][metric][j]])
+    .filter(([a, b]) => a != null && b != null && a > 0 && b > 0).map(([a, b]) => b / a);
+  return rs.length ? { r: Math.exp(rs.reduce((a, v) => a + Math.log(v), 0) / rs.length) - 1, n: rs.length } : null;
+}
+function changeCell(r) {
+  if (r == null) return '<span class="muted">—</span>';
+  const cls = r > 0 ? "delta-worse" : r < 0 ? "delta-better" : "";
+  const icon = r > 0 ? "▲ " : r < 0 ? "▼ " : "";
+  return `<span class="${cls}">${icon}${pct(r)}</span>`;
+}
+
+// ---------- hash state ----------
+function parseHash() {
+  const h = location.hash.replace(/^#\/?/, "");
+  const [path, qs = ""] = h.split("?");
+  const [page, ...rest] = path.split("/");
+  return { page, rest, q: Object.fromEntries(new URLSearchParams(qs)) };
+}
+const runIdx = id => D.runs.findIndex(r => r.run_id === id);
+function compareHref(i, j, metric = "total") {
+  return `#/compare?base=${encodeURIComponent(D.runs[i].run_id)}&target=${encodeURIComponent(D.runs[j].run_id)}&metric=${metric}`;
+}
+function runOptions(sel) {
+  return D.runs.map((r, k) => `<option value="${esc(r.run_id)}"${k === sel ? " selected" : ""}>${esc(r.date)} · ${esc(r.torch_commit.slice(0, 11))}</option>`).reverse().join("");
+}
+function metricOptions(sel, list = CMP_METRICS) {
+  return list.map(m => `<option value="${m}"${m === sel ? " selected" : ""}>${METRICS[m].label}</option>`).join("");
+}
+
+// ---------- views ----------
+const renderers = [];   // re-run on theme change
+function onResize(fn) { renderers.push(fn); fn(); }
+let sortState = { key: "factor", dir: -1 };
+let showAll = false;
+
+function viewCompare(q) {
+  if (D.runs.length < 2) {
+    view.innerHTML = '<section class="card"><h2>Compare</h2><p class="empty">Only one run so far. A comparison needs two.</p></section>';
+    return;
+  }
+  let j = runIdx(q.target); if (j < 0) j = lastIdx;
+  let i = runIdx(q.base); if (i < 0) i = Math.max(0, j - 1);
+  const metric = CMP_METRICS.includes(q.metric) ? q.metric : "total";
+  const B = D.runs[i], T = D.runs[j];
+  const selHTML = `
+      <div class="sel">
+        <label>Base run<select id="c-base">${runOptions(i)}</select></label>
+        <label>Target run<select id="c-target">${runOptions(j)}</select></label>
+        <label>Metric<select id="c-metric">${metricOptions(metric)}</select></label>
+      </div>
+      <p class="desc" style="margin:10px 0 0">${esc(METRIC_DESC[metric])}</p>`;
+  const go = () => {
+    const bi = runIdx(document.getElementById("c-base").value), ti = runIdx(document.getElementById("c-target").value);
+    location.hash = compareHref(bi, ti, document.getElementById("c-metric").value);
+  };
+  const wire = () => { for (const id of ["c-base", "c-target", "c-metric"]) document.getElementById(id).addEventListener("change", go); };
+  const rows = compareRows(i, j, metric);
+  const sig = rows.filter(r => r.sig && r.change != null);
+  const reg = sig.filter(r => r.change > 0), imp = sig.filter(r => r.change < 0);
+  const gm = geomeanChange(i, j, metric);
+  const isCount = COUNT_METRICS.has(metric);
+
+  const sumRow = (label, xs) => {
+    if (!xs.length) return `<tr><td>${label}</td><td class="num">0</td><td class="num muted">—</td><td class="num muted">—</td></tr>`;
+    const cs = xs.map(r => r.change), lo = Math.min(...cs), hi = Math.max(...cs);
+    const mean = cs.reduce((a, v) => a + v, 0) / cs.length;
+    return `<tr><td>${label}</td><td class="num">${xs.length}</td><td class="num">${pct(lo)}, ${pct(hi)}</td><td class="num">${changeCell(mean)}</td></tr>`;
+  };
+  const notes = [];
+  if (B.transformers_version !== T.transformers_version)
+    notes.push(`transformers changed (${esc(B.transformers_version)} → ${esc(T.transformers_version)}). That alone can move tracing times.`);
+  for (const r of [B, T]) { const ri = runInfo(r); if (ri.load_avg > BUSY_LOAD)
+    notes.push(`The bench machine was busy during the ${esc(r.date)} run (load average ${ri.load_avg.toFixed(1)}). Its times are noisier than usual.`); }
+  if (i > j) notes.push("Base is newer than target, so the changes read backwards in time.");
+  if (D.models.every(m => D.values[m][metric][i] == null || D.values[m][metric][j] == null))
+    notes.push(`${esc(METRICS[metric].label)} was not measured in ${D.models.every(m => D.values[m][metric][i] == null) ? "the base" : "the target"} run. It was added to the runner after that run.`);
+
+  view.innerHTML = `
+    <section class="card">${selHTML}
+      <div class="cmp-head">
+        <div><div class="k">Base</div><div class="v">${esc(B.date)} · ${commitLink(B.torch_commit)} · transformers ${esc(B.transformers_version)}</div></div>
+        <div><div class="k">Target</div><div class="v">${esc(T.date)} · ${commitLink(T.torch_commit)} · transformers ${esc(T.transformers_version)}</div></div>
+        <div><div class="k">Commits in between</div><div class="v"><a href="https://github.com/pytorch/pytorch/compare/${esc(B.torch_commit)}...${esc(T.torch_commit)}" target="_blank" rel="noopener">View on GitHub ↗</a></div></div>
+      </div>
+      ${notes.map(n => `<div class="note">${n}</div>`).join("")}
+    </section>
+
+    <div class="grid-2" style="margin-bottom:16px">
+      <section class="card">
+        <h2>Geomean change</h2>
+        <p class="desc">${esc(METRICS[metric].label)}, geometric mean of the per-model ratio over ${gm ? gm.n : 0} models.</p>
+        <div class="hero"><span class="value">${gm ? changeCell(gm.r) : "—"}</span>
+          <span class="sub2">${gm ? (gm.r > 0 ? (isCount ? "more" : "slower") : gm.r < 0 ? (isCount ? "fewer" : "faster") : "no change") : "no models with data in both runs"}</span></div>
+      </section>
+      <section class="card">
+        <h2>Summary</h2>
+        <p class="desc">Significant changes only. ${isCount ? "Counts are significant on any change." : "A change is significant when it is larger than that model's noise threshold."}</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th></th><th class="num">Count</th><th class="num">Range</th><th class="num">Mean</th></tr></thead>
+          <tbody>${sumRow("Regressions ❌", reg)}${sumRow("Improvements ✅", imp)}${sumRow("All ❌✅", sig)}</tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <div><h2>Models</h2><p class="desc" style="margin:0">${esc(METRICS[metric].label)} per model. Click a column header to sort.</p></div>
+        <label class="toggle"><input type="checkbox" id="c-all"${showAll ? " checked" : ""}> Show non-significant (${rows.length - sig.length})</label>
+      </div>
+      <div class="tablewrap" id="c-table"></div>
+    </section>`;
+
+  wire();
+  document.getElementById("c-all").addEventListener("change", e => { showAll = e.target.checked; drawTable(); });
+
+  const cols = [
+    { key: "model", label: "Model" },
+    { key: "change", label: "% change", num: true },
+    { key: "base", label: "Base", num: true },
+    { key: "target", label: "Target", num: true },
+    { key: "thr", label: "Threshold", num: true },
+    { key: "factor", label: "Significance", num: true },
+    { key: null, label: "" },
+  ];
+  function drawTable() {
+    const shown = rows.filter(r => showAll || r.sig);
+    const { key, dir } = sortState;
+    const keyFn = key === "change" ? r => (r.change == null ? -Infinity : Math.abs(r.change)) : r => r[key];
+    shown.sort((a, b) => {
+      const x = keyFn(a), y = keyFn(b);
+      if (typeof x === "string") return dir * x.localeCompare(y);
+      return dir * ((x ?? -Infinity) - (y ?? -Infinity));
+    });
+    const head = cols.map(c => c.key
+      ? `<th class="sortable${c.num ? " num" : ""}" data-k="${c.key}">${c.label}${c.key === key ? `<span class="arr">${dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`
+      : "<th></th>").join("");
+    const body = shown.map(r => `<tr>
+      <td>${esc(r.model)}</td>
+      <td class="num">${changeCell(r.change)}</td>
+      <td class="num">${fmt(metric, r.base)}</td>
+      <td class="num">${fmt(metric, r.target)}</td>
+      <td class="num muted" title="${r.src === "history" ? "Tukey fence of past changes" : r.src === "fallback" ? "Not enough history: max(5%, 3 × rep stddev)" : ""}">${r.src === "count" ? "any change" : r.thr == null ? "—" : "±" + (r.thr * 100).toFixed(1) + "%" + (r.src === "fallback" ? "*" : "")}</td>
+      <td class="num">${r.factor == null ? (r.src === "count" && r.sig ? "yes" : '<span class="muted">—</span>') : r.factor.toFixed(1) + "×"}</td>
+      <td><a href="#/graphs?metric=${metric}&model=${encodeURIComponent(r.model)}">graph</a></td></tr>`).join("");
+    const box = document.getElementById("c-table");
+    box.innerHTML = shown.length
+      ? `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>` +
+        (rows.some(r => r.src === "fallback") ? `<p class="desc" style="margin-top:8px">* Fewer than ${MIN_HISTORY} past runs, so the threshold is the fallback rule: the larger of 5% and 3 × the repetition stddev.</p>` : "")
+      : `<p class="empty">No significant changes for ${esc(METRICS[metric].label)}. Tick "Show non-significant" to see every model.</p>`;
+    for (const th of box.querySelectorAll("th.sortable")) th.addEventListener("click", () => {
+      const k = th.dataset.k;
+      sortState = { key: k, dir: sortState.key === k ? -sortState.dir : (k === "model" ? 1 : -1) };
+      drawTable();
+    });
+  }
+  drawTable();
+}
+
+function subphaseCard(i) {
+  const cols = ["sub_variable_builder", "sub_fake", "sub_create_proxy"];
+  const has = D.models.some(m => cols.some(c => D.values[m][c][i] != null));
+  const body = !has
+    ? `<p class="empty">Not measured in this run (${esc(D.runs[i].date)}). Sub-phases were added to the runner after it; the next run fills this table.</p>`
+    : `<div class="tablewrap"><table>
+        <thead><tr><th>Model</th><th class="num">Bytecode tracing</th>${cols.map(c => `<th class="num">${METRICS[c].label}</th>`).join("")}</tr></thead>
+        <tbody>${D.models.map(m => {
+          const v = D.values[m], tr = v.tracing[i];
+          const cell = c => v[c][i] == null ? '<td class="num muted">—</td>'
+            : `<td class="num">${fmt("total", v[c][i])}${tr ? ` <span class="muted">· ${(v[c][i] / tr * 100).toFixed(0)}%</span>` : ""}</td>`;
+          return `<tr><td>${esc(m)}</td><td class="num">${fmt("total", tr)}</td>${cols.map(cell).join("")}</tr>`;
+        }).join("")}</tbody></table></div>`;
+  return `<section class="card">
+      <h2>Inside bytecode tracing, ${esc(D.runs[i].date)}</h2>
+      <p class="desc">Timers Dynamo already has inside tracing, with each one's share of tracing time. They nest (variable building includes fake-tensor wrapping), so the shares don't add up to 100%. Fake tensors = wrapping real tensors + propagating ops.</p>
+      ${body}
+    </section>`;
+}
+
+function aotCard(i) {
+  const cols = ["aot_metadata", "aot_joint_graph", "aot_other"];
+  const has = D.models.some(m => cols.some(c => D.values[m][c] && D.values[m][c][i] != null));
+  const body = !has
+    ? `<p class="empty">Not measured in this run (${esc(D.runs[i].date)}). AOTAutograd sub-phases were added to the runner after it; the next run fills this table.</p>`
+    : `<div class="tablewrap"><table>
+        <thead><tr><th>Model</th><th class="num">AOTAutograd</th>${["Metadata collection", "Joint graph", "other"].map(h => `<th class="num">${h}</th>`).join("")}</tr></thead>
+        <tbody>${D.models.map(m => {
+          const v = D.values[m], tot = v.aot_autograd[i];
+          const cell = c => v[c][i] == null ? '<td class="num muted">—</td>'
+            : `<td class="num">${fmt("total", v[c][i])}${tot ? ` <span class="muted">· ${(v[c][i] / tot * 100).toFixed(0)}%</span>` : ""}</td>`;
+          return `<tr><td>${esc(m)}</td><td class="num">${fmt("total", tot)}</td>${cols.map(cell).join("")}</tr>`;
+        }).join("")}</tbody></table></div>`;
+  return `<section class="card">
+      <h2>Inside AOTAutograd, ${esc(D.runs[i].date)}</h2>
+      <p class="desc">Where AOTAutograd's time goes, using only PyTorch's own timers, with each part's share. These runs are inference, so there is no joint graph. Graph capture, compile and the rest are not timed separately, so they are one left-over column, other: AOTAutograd minus the timed parts.</p>
+      ${body}
+    </section>`;
+}
+
+// Guard types: the 7 largest overall (all runs, all models) get their own segment, the rest
+// fold into "Other". Colors follow the type: known types have a fixed slot, any other
+// type that makes the top 7 takes the first free slot. Stack order = slot order.
+const GUARD_SLOTS = ["DICT_CONTAINS", "TYPE_MATCH", "EQUALS_MATCH", "DIMENSION_DYNAMIC_MARKING_GUARD", "TENSOR_MATCH", "ID_MATCH", "FALSE_MATCH"];
+const GUARD_TOP = 7;
+function guardGroups() {
+  const gt = D.guard_types || {}, overall = {};
+  for (const m of Object.keys(gt)) for (const [t, xs] of Object.entries(gt[m])) overall[t] = (overall[t] || 0) + xs.reduce((a, v) => a + (v || 0), 0);
+  const all = Object.keys(overall).sort((a, b) => overall[b] - overall[a] || a.localeCompare(b));
+  const top = all.slice(0, GUARD_TOP);
+  const slot = {};
+  for (const t of top) if (GUARD_SLOTS.includes(t)) slot[t] = GUARD_SLOTS.indexOf(t);
+  const free = [...Array(GUARD_TOP).keys()].filter(k => !Object.values(slot).includes(k));
+  for (const t of top.filter(t => !(t in slot)).sort()) slot[t] = free.shift();
+  const groups = top.slice().sort((a, b) => slot[a] - slot[b]).map(t => ({ label: t, types: [t], slot: slot[t] }));
+  const rest = all.slice(GUARD_TOP);
+  if (rest.length) groups.push({ label: `Other (${rest.length} type${rest.length > 1 ? "s" : ""})`, types: rest, slot: null });
+  return groups;
+}
+const guardColor = g => (g.slot == null ? "var(--series-other)" : SERIES[g.slot]);
+const guardColorNow = g => (g.slot == null ? css("--series-other") : seriesColor(g.slot));
+function guardModels(i) {
+  const gt = D.guard_types || {};
+  return D.models.filter(m => gt[m] && Object.values(gt[m]).some(xs => xs[i] != null));
+}
+function guardDelta(m, t, i) {
+  const xs = (D.guard_types[m] || {})[t] || [], cur = xs[i], prev = i > 0 ? xs[i - 1] : null;
+  return cur == null || prev == null ? 0 : cur - prev;
+}
+const deltaMark = d => (d ? ` <span class="${d > 0 ? "delta-worse" : "delta-better"}">${d > 0 ? "▲ +" : "▼ −"}${Math.abs(d).toLocaleString()}</span>` : "");
+function guardBars(container, i) {
+  const gt = D.guard_types, groups = guardGroups();
+  const rows = guardModels(i).map(m => {
+    const at = t => ((gt[m][t] || [])[i] || 0);
+    const parts = groups.map(g => g.types.reduce((a, t) => a + at(t), 0));
+    return { model: m, parts, total: parts.reduce((a, p) => a + p, 0) };
+  });
+  const tip = k => {
+    const m = rows[k].model, at = t => ((gt[m][t] || [])[i] || 0);
+    const line = (t, pad) => `<div class="r"${pad ? ' style="padding-left:14px"' : ""}><span>${esc(t)}</span><span>${at(t).toLocaleString()}${deltaMark(guardDelta(m, t, i))}</span></div>`;
+    return `<div class="t">${esc(m)}</div>` + groups.map((g, j) => g.slot != null
+      ? `<div class="r"><span><i style="background:${guardColor(g)}"></i><span class="mono">${esc(g.label)}</span></span><span>${rows[k].parts[j].toLocaleString()}${deltaMark(guardDelta(m, g.label, i))}</span></div>`
+      : `<div class="r"><span><i style="background:${guardColor(g)}"></i>${esc(g.label)}</span><span>${rows[k].parts[j].toLocaleString()}</span></div>` +
+        g.types.filter(t => at(t) || guardDelta(m, t, i)).map(t => line(t, true)).join("")).join("") +
+      `<div class="r" style="margin-top:4px;font-weight:600"><span>Total</span><span>${rows[k].total.toLocaleString()}${deltaMark(g0(m))}</span></div>`;
+  };
+  const g0 = m => Object.keys(gt[m]).reduce((a, t) => a + guardDelta(m, t, i), 0);
+  return hStack(container, {
+    rows, labels: groups.map(g => g.label), colors: groups.map(guardColorNow),
+    aria: "Guards by type per model", tick: { precision: 0 }, totalText: t => t.toLocaleString() + " guards", tipHTML: tip,
+  });
+}
+function guardTypesCard(i) {
+  const gt = D.guard_types || {};
+  const models = guardModels(i);
+  if (!models.length) return `<section class="card"><h2>Guards by type, ${esc(D.runs[i].date)}</h2>
+    <p class="empty">Not measured in this run (${esc(D.runs[i].date)}). Guard counts by type were added to the runner after it.</p></section>`;
+  const totals = {};
+  for (const m of models) for (const [t, xs] of Object.entries(gt[m])) totals[t] = (totals[t] || 0) + (xs[i] || 0);
+  const types = Object.keys(totals).sort((a, b) => totals[b] - totals[a]);
+  const cell = (m, t) => {
+    const cur = (gt[m][t] || [])[i];
+    if (cur == null) return '<td class="num muted">—</td>';
+    return `<td class="num">${cur ? cur.toLocaleString() : '<span class="muted">0</span>'}${deltaMark(guardDelta(m, t, i))}</td>`;
+  };
+  const groups = guardGroups();
+  return `<section class="card">
+      <h2>Guards by type, ${esc(D.runs[i].date)}</h2>
+      <p class="desc">Leaf guards in every compiled frame's guard tree, by type: the 7 most common types overall, the rest grouped as Other. Hover a bar for every type and its change vs the run before (▲/▼).</p>
+      <div class="legend">${groups.map(g => `<span><i style="background:${guardColor(g)}"></i>${g.slot != null ? `<span class="mono" style="font-size:12px">${esc(g.label)}</span>` : esc(g.label)}</span>`).join("")}</div>
+      <div id="guard-bars"></div>
+      <details><summary>Show as table</summary><div class="tablewrap"><table>
+        <thead><tr><th>Guard type</th>${models.map(m => `<th class="num">${esc(m)}</th>`).join("")}</tr></thead>
+        <tbody>${types.map(t => `<tr><td class="mono">${esc(t)}</td>${models.map(m => cell(m, t)).join("")}</tr>`).join("")}</tbody>
+      </table></div></details>
+    </section>`;
+}
+
+function viewLatest(q) {
+  let i = runIdx(q.run); if (i < 0) i = lastIdx;
+  const r = D.runs[i];
+  const has = D.models.some(m => D.values[m].total[i] != null);
+  view.innerHTML = `
+    <section class="card">
+      <div class="sel"><label>Run<select id="l-run">${runOptions(i)}</select></label></div>
+      <p class="desc" style="margin:10px 0 0">torch ${esc(r.torch_version)} (${commitLink(r.torch_commit)}) · transformers ${esc(r.transformers_version)}${i === lastIdx ? " · latest run" : ""}</p>
+    </section>
+    <section class="card">
+      <h2>Where compile time goes, ${esc(r.date)}</h2>
+      <p class="desc">Total compile time per model in this run: Dynamo's phases in blue, then AOTAutograd's parts in pink. Hover a bar for the numbers.</p>
+      ${has ? `${splitLegendHTML()}
+      <div id="bars"></div>
+      <details><summary>Show as table</summary><div class="tablewrap"><table>
+        <thead><tr><th>Model</th>${SPLIT.map(s => `<th class="num">${s.group}: ${esc(s.label)}</th>`).join("")}<th class="num">Total</th></tr></thead>
+        <tbody>${splitRows(i).map(x => `<tr><td>${esc(x.model)}</td>${x.parts.map(p => `<td class="num">${fmt("total", p)}</td>`).join("")}<td class="num">${fmt("total", x.total)}</td></tr>`).join("")}</tbody>
+      </table></div></details>` : `<p class="empty">This run has no results.</p>`}
+    </section>
+    ${subphaseCard(i)}
+    ${aotCard(i)}
+    ${guardTypesCard(i)}`;
+  document.getElementById("l-run").addEventListener("change", e => { location.hash = "#/latest?run=" + encodeURIComponent(e.target.value); });
+  if (has) onResize(() => stackedBars(document.getElementById("bars"), splitRows(i)));
+  if (document.getElementById("guard-bars")) onResize(() => guardBars(document.getElementById("guard-bars"), i));
+}
+
+// Graphs metric list. The phases inside the breakdown bars (total, Dynamo phases, AOTAutograd) are
+// not separate options; Compare still offers them.
+const GRAPH_GROUPS = [
+  ["Compile time", ["breakdown"]],
+  ["Inside bytecode tracing", ["sub_variable_builder", "sub_fake", "sub_fake_wrap", "sub_fake_prop", "sub_create_proxy"]],
+  ["Inside AOTAutograd", ["aot_metadata", "aot_joint_graph", "aot_other"]],
+  ["Counts", ["graphs", "graph_breaks", "recompiles", "guard_count"]],
+  ["Other", ["guard_eval_us", "startup_compile_s", "first_rep_total"]],
+];
+// Graphs-only labels, matching the Run details chart.
+const GRAPH_LABEL = { aot_metadata: "AOTAutograd: metadata", aot_joint_graph: "AOTAutograd: joint graph", aot_other: "AOTAutograd: other" };
+const gLabel = m => GRAPH_LABEL[m] || METRICS[m].label;
+function viewGraphs(q) {
+  const GMETRICS = GRAPH_GROUPS.flatMap(([, ms]) => ms);
+  const metric = GMETRICS.includes(q.metric) ? q.metric : "breakdown";
+  const isBreakdown = metric === "breakdown";
+  const focus = D.models.includes(q.model) ? q.model : null;
+  const models = focus ? [focus, ...D.models.filter(m => m !== focus)] : D.models;
+  const selHTML = `<div class="sel">
+      <label>Metric<select id="g-metric">${GRAPH_GROUPS.map(([g, ms]) => `<optgroup label="${esc(g)}">${ms.map(m => `<option value="${m}"${m === metric ? " selected" : ""}>${esc(gLabel(m))}</option>`).join("")}</optgroup>`).join("")}</select></label></div>`;
+  const go = () => {
+    location.hash = `#/graphs?metric=${document.getElementById("g-metric").value}` + (focus ? `&model=${encodeURIComponent(focus)}` : "");
+  };
+  view.innerHTML = `
+    <section class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:0">
+        <div style="flex:1 1 320px;min-width:0"><h2>${esc(gLabel(metric))} over time</h2>
+          <p class="desc" style="margin:0">${esc(METRIC_DESC[metric])}</p></div>
+        ${selHTML}
+      </div>
+      ${isBreakdown ? `<div style="margin-top:12px;margin-bottom:-10px">${splitLegendHTML()}</div>` : ""}
+    </section>
+    <div class="multiples">${models.map((m, k) => `<section class="card"${m === focus ? ' style="border-color:var(--series-1)"' : ""}><h3>${esc(m)}</h3><div id="g-${k}"></div></section>`).join("")}</div>
+    <p class="desc" style="margin:10px 0 24px">Each chart has its own scale. Click a ${isBreakdown ? "bar" : "point"} to compare that run with the one before.</p>`;
+  document.getElementById("g-metric").addEventListener("change", go);
+  models.forEach((m, k) => {
+    const box = document.getElementById("g-" + k);
+    const pick = idx => { if (idx > 0) location.hash = compareHref(idx - 1, idx, CMP_METRICS.includes(metric) ? metric : "total"); };
+    if (isBreakdown) {
+      if (D.values[m].total.every(v => v == null)) { box.innerHTML = '<p class="empty">No results for this model yet.</p>'; return; }
+      onResize(() => breakdownChart(box, { model: m, onPick: pick }));
+      return;
+    }
+    const values = D.values[m][metric];
+    if (values.every(v => v == null)) { box.innerHTML = '<p class="empty">Not measured in these runs yet.</p>'; return; }
+    onResize(() => lineChart(box, {
+      values, metric, label: gLabel(metric),
+      onPick: pick,
+    }));
+  });
+}
+
+function viewRuns() {
+  view.innerHTML = `
+    <section class="card">
+      <h2>Runs</h2>
+      <p class="desc">One row per weekly run, newest first. The badge is the geomean change in total compile time vs the run before; click it to compare. Click a date for that run's details.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Date</th><th>vs previous</th><th>torch</th><th>Commit</th><th>transformers</th><th class="num">Reps</th><th class="num">Load avg</th><th>CPU governor</th><th class="num">Passed</th></tr></thead>
+        <tbody>${D.runs.map((r, i) => {
+          const passCell = b => {
+            const st = D.by_backend[b].status;
+            if (D.models.every(m => st[m][i] === "missing")) return '<td class="num muted">not run</td>';
+            const pass = D.models.filter(m => st[m][i] === "pass").length;
+            return `<td class="num">${pass === D.models.length ? pass + " / " + D.models.length : statusChip("worse", pass + " / " + D.models.length)}</td>`;
+          };
+          const tfChanged = i > 0 && r.transformers_version !== D.runs[i - 1].transformers_version;
+          const g = i > 0 ? geomeanChange(i - 1, i, "total") : null;
+          const badge = g ? `<a class="badge ${g.r > 0 ? "delta-worse" : g.r < 0 ? "delta-better" : ""}" href="${compareHref(i - 1, i)}">${g.r > 0 ? "▲ " : g.r < 0 ? "▼ " : ""}${pct(g.r)}</a>` : '<span class="muted">first run</span>';
+          return `<tr><td><a href="#/latest?run=${encodeURIComponent(r.run_id)}">${esc(r.date)}</a></td><td>${badge}</td><td class="mono">${esc(r.torch_version)}</td><td>${commitLink(r.torch_commit)}</td>
+            <td>${esc(r.transformers_version)}${tfChanged ? " " + statusChip("", "changed") : ""}</td>
+            <td class="num">${runInfo(r).reps ?? "—"}</td>
+            <td class="num">${runInfo(r).load_avg == null ? "—" : runInfo(r).load_avg > BUSY_LOAD ? statusChip("worse", runInfo(r).load_avg.toFixed(2) + " busy") : runInfo(r).load_avg.toFixed(2)}</td><td>${esc(r.governor)}</td>
+            ${passCell(BK)}</tr>`;
+        }).reverse().join("")}</tbody></table></div>
+    </section>`;
+}
+
+function viewHelp() {
+  const r = D.runs[lastIdx];
+  const oldReps = D.runs.flatMap(x => Object.entries(x.per_backend || {}).filter(([, v]) => v.reps !== D.reps)
+    .map(([b, v]) => ({ date: `${x.date} (${b})`, reps: v.reps })));
+  view.innerHTML = `
+    <section class="card help">
+      <h2>How to read this site</h2>
+      <p>Every Saturday, ${D.models.length} HuggingFace models are compiled with <code>torch.compile(backend="aot_eager")</code> against that day's PyTorch nightly (CPU wheel), and the site records where the compile time goes.</p>
+
+      <p>The models compile with <code>backend="aot_eager"</code> (Dynamo, then AOTAutograd; no Inductor). Dynamo time and AOTAutograd time are reported separately.</p>
+
+      <h3>Metrics</h3>
+      <dl>${Object.keys(METRIC_DESC).map(k => `<dt>${esc(METRICS[k].label)}</dt><dd>${esc(METRIC_DESC[k])}</dd>`).join("")}</dl>
+      <p>The sub-phases (variable building, fake tensors, graph nodes) are timers Dynamo already has inside tracing. They nest (variable building includes fake-tensor wrapping), so they don't add up to tracing. Fake tensors = wrapping real tensors + propagating each op on fake tensors.</p>
+      <p>Only phases PyTorch times itself are shown; finer splits would need timers added upstream.</p>
+
+      <p>AOTAutograd's parts come from its own timers: <code>create_aot_dispatcher_function</code> (the AOT total), <code>aot_collect_metadata</code> and <code>aot_trace_joint_graph</code> (training only, so 0 here). Graph capture, compile and the rest are not timed separately, so they are shown together as what's left over.</p>
+
+      <h3>Guards by type</h3>
+      <p>After compiling, the runner walks every compiled frame's guard tree (the same walk Dynamo uses to print it) and counts leaf guards by their C++ class: <code>TENSOR_MATCH</code>, <code>TYPE_MATCH</code>, <code>ID_MATCH</code>, <code>DICT_CONTAINS</code>, and so on. Relational guards such as <code>NO_TENSOR_ALIASING</code> are counted once. Evaluation time per guard type is not measured: PyTorch only exposes the time of the whole guard check.</p>
+
+      <h3>How runs are measured</h3>
+      <ul>
+        <li>pytorch's <code>benchmarks/dynamo/huggingface.py</code> model loader, checked out at the nightly's own commit; inference, batch size 1.</li>
+        <li>Each model gets one fresh process, pinned to one CPU core with one thread. The process loads the model, runs it once eagerly and compiles a small warm-up function (so import time does not count as compile time; that warm-up is recorded as "Startup compile"). Then it compiles the model ${D.reps} times: before each repetition it resets Dynamo, clears the metrics, the sympy cache (as PyTorch's own compile-time benchmarks do) and runs the garbage collector. The site shows the median of the ${D.reps}; the first, coldest repetition is also kept as "First-repetition total". Runs before December 2026 used one process per repetition.${oldReps.length ? ` Earlier runs used fewer repetitions (${oldReps.map(x => esc(x.date) + ": " + x.reps).join(", ")}); the Runs page lists the count for each run.` : ""}</li>
+        <li>Hardware: ${esc(r ? r.cpu_model : "a 32-core AMD Threadripper")}, shared with other users. The load average is recorded with every run and flagged on the Runs page when it is high.</li>
+      </ul>
+
+      <h3>Significance</h3>
+      <p>As on rustc-perf, each model × metric has its own noise threshold, taken from its history: the upper Tukey fence (Q3 + 1.5 × IQR) of past run-to-run % changes. A change is significant when it is larger than the threshold. The significance column shows how many times larger.</p>
+      <p>Until a series has ${MIN_HISTORY} past changes, the threshold falls back to the larger of 5% and 3 × the combined repetition stddev of the two runs. Count metrics are significant on any change.</p>
+      <p>Compile time going up is a regression ❌; going down is an improvement ✅. The same holds for counts. Geomean change is the geometric mean of each model's target / base ratio.</p>
+
+      <h3>Data</h3>
+      <p>Raw results live in <code>runs/&lt;date&gt;_&lt;commit&gt;/</code> (meta.json, models.csv, status.csv). Compare numbers only with this site's own history: PyTorch HUD measures compile time differently.</p>
+    </section>`;
+}
+
+// ---------- routing, theme, boot ----------
+function route() {
+  renderers.length = 0; destroyCharts(); hideTip();
+  const { page, q } = parseHash();
+  useBackend();
+  const key0 = page === "run" ? "latest" : page;   // #/run is an alias of #/latest
+  const key = ["compare", "graphs", "latest", "runs", "help"].includes(key0) ? key0 : "compare";
+  for (const a of document.querySelectorAll("#nav a")) {
+    if (a.getAttribute("href") === "#/" + key) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  if (!hasData() && key !== "help") view.innerHTML = emptyCard({ compare: "Compare", graphs: "Graphs", latest: "Run details", runs: "Runs" }[key]);
+  else if (key === "graphs") viewGraphs(q);
+  else if (key === "latest") viewLatest(q);
+  else if (key === "runs") viewRuns();
+  else if (key === "help") viewHelp();
+  else viewCompare(q);
+  window.scrollTo(0, 0);
+}
+
+let rT;
+// Chart.js follows width changes itself; renderers re-run when the theme (colors) changes.
+const rerender = () => { clearTimeout(rT); rT = setTimeout(() => renderers.forEach(f => f()), 0); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rerender);
+addEventListener("hashchange", route);
+
+const themeBtn = document.getElementById("theme");
+const THEMES = ["auto", "light", "dark"];
+function applyTheme(t) {
+  if (t === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", t);
+  themeBtn.textContent = "Theme: " + t;
+}
+let theme = "auto";
+try { theme = localStorage.getItem("dash-theme") || "auto"; } catch (e) {}
+applyTheme(theme);
+themeBtn.addEventListener("click", () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  try { localStorage.setItem("dash-theme", theme); } catch (e) {}
+  applyTheme(theme);
+  rerender();
+});
+
+if (!D) {
+  view.innerHTML = '<p class="empty">No data found. Run <code>pixi run build-site</code> to create data.js.</p>';
+} else {
+  const r = D.runs[lastIdx];
+  document.getElementById("subtitle").textContent =
+    `${D.models.length} HuggingFace models · ${D.reps} repetitions each · aot_eager backend · CPU${r ? " · Python " + r.python : ""} · updated weekly`;
+  document.getElementById("footer").textContent = r
+    ? `${D.runs.length} runs · last ${r.date} · torch ${r.torch_version} · ${r.cpu_model} (${r.host}) · generated ${D.generated}`
+    : `No runs yet · generated ${D.generated}`;
+  route();
+}
+</script>
+</body>
+</html>

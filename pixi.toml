@@ -1,0 +1,47 @@
+[workspace]
+name = "dynamo-bench"
+description = "Weekly Dynamo tracing-time benchmarks, published to GitHub Pages"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+# --- hf: run the HuggingFace models with a torch nightly (CPU) ---
+[feature.hf.dependencies]
+python = "3.12.*"
+numpy = "*"
+pandas = "*"
+scipy = "*"
+tqdm = "*"
+psutil = "*"
+pyyaml = "*"
+git = "*"
+
+[feature.hf.pypi-dependencies]
+# The nightly date is changed by dynamo_bench/backfill.py (and the weekly run).
+torch = { version = "==2.16.0.dev20261128+cpu", index = "https://download.pytorch.org/whl/nightly/cpu" }
+# Same pin as pytorch/.ci/docker/ci_commit_pins/huggingface-requirements.txt at that nightly's commit.
+transformers = "==5.14.1"
+soxr = "==0.5.0"
+accelerate = "*"
+
+[feature.hf.activation.env]
+OMP_NUM_THREADS = "1"
+MKL_NUM_THREADS = "1"
+PIP_NO_INDEX = "1"
+HF_HOME = "$PIXI_PROJECT_ROOT/.cache/huggingface"
+
+[feature.hf.tasks]
+fetch-pytorch = { cmd = "python -m dynamo_bench.fetch_pytorch", description = "Sparse-checkout pytorch's benchmarks/dynamo at the installed nightly's commit" }
+bench = { cmd = "python -m dynamo_bench.run", depends-on = ["fetch-pytorch"], description = "Run the models in config.MODELS (aot_eager; --models A B for a subset) and write runs/<date>_<commit>/" }
+
+# --- site: build and preview the dashboard (no torch) ---
+[feature.site.dependencies]
+python = "3.12.*"
+
+[feature.site.tasks]
+build-site = { cmd = "python -m dynamo_bench.build_site", description = "Turn runs/*/ CSVs into site/data.js" }
+serve = { cmd = "python -m http.server 8000 --bind 127.0.0.1 --directory site", depends-on = ["build-site"], description = "Serve the dashboard at http://localhost:8000" }
+backfill = { cmd = "python -m dynamo_bench.backfill", description = "Run past nightlies: pixi run backfill 20261107 20261114 ... [--models=A,B]" }
+
+[environments]
+hf = { features = ["hf"], no-default-feature = true }
+site = { features = ["site"], no-default-feature = true }

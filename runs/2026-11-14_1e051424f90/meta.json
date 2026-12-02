@@ -1,0 +1,50 @@
+{
+ "schema_version": 2,
+ "run_id": "2026-11-14_1e051424f90",
+ "date": "2026-11-14",
+ "torch_version": "2.16.0.dev20261114+cpu",
+ "torch_commit": "1e051424f90261a4b35cb767d61b096704e1d78f",
+ "transformers_version": "5.14.1",
+ "python": "3.12.16",
+ "host": "bench-1",
+ "cpu_model": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+ "governor": "schedutil",
+ "cpu_pin": "8",
+ "batch_size": 1,
+ "backends": {
+  "eager": {
+   "run_started_utc": "2026-12-01T20:04:43+00:00",
+   "load_avg": 4.08,
+   "reps": 3,
+   "process_per": "rep"
+  },
+  "aot_eager": {
+   "run_started_utc": "2026-12-01T21:55:57+00:00",
+   "run_finished_utc": "2026-12-01T22:12:41+00:00",
+   "load_avg": 1.32,
+   "reps": 5,
+   "process_per": "model",
+   "added": [
+    {
+     "run_started_utc": "2026-12-02T01:41:51+00:00",
+     "run_finished_utc": "2026-12-02T01:53:07+00:00",
+     "load_avg": 1.28,
+     "reps": 5,
+     "process_per": "model",
+     "models": [
+      "AlbertForMaskedLM",
+      "DistilBertForMaskedLM",
+      "OPTForCausalLM",
+      "XLNetLMHeadModel",
+      "GoogleFnet",
+      "MobileBertForMaskedLM",
+      "YituTechConvBert",
+      "BartForCausalLM",
+      "GPTNeoForCausalLM",
+      "M2M100ForConditionalGeneration"
+     ]
+    }
+   ]
+  }
+ }
+}
