@@ -10,6 +10,7 @@ The torch series (2.15.0, 2.16.0, ...) for each date is looked up on the nightly
 
     pixi run backfill 20261128 20261121 20261114 20261107 --pin-after=20261128
     pixi run backfill 20261128 --models=AlbertForMaskedLM,GoogleFnet   # only these models
+    pixi run backfill 20261121 --setup-only   # pin and install that nightly, run nothing
 """
 
 from __future__ import annotations
@@ -79,13 +80,14 @@ def main() -> None:
     pin_after = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--pin-after=")), None)
     models_arg = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--models=")), None)
     models = [m for m in models_arg.split(",") if m] if models_arg else None
+    setup_only = "--setup-only" in sys.argv[1:]
     dates = [a for a in sys.argv[1:] if not a.startswith("--")]
     if not dates:
         raise SystemExit(__doc__)
     failed = []
     for d in dates:
         try:
-            run_date(d, models)
+            run_date(d, models, bench=not setup_only)
         except subprocess.CalledProcessError as e:
             print(f"!! {d} failed: {e}", flush=True)
             failed.append(d)
