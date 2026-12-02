@@ -1,15 +1,17 @@
 """Run the HF models with Dynamo (aot_eager by default; eager on request) and record the compile-time breakdown.
 
 Parent mode (default): for each model, start ONE pinned worker process that runs all REPS
-repetitions, then write runs/<date>_<commit>/:
-    meta.json, models.csv (median + stddev over reps, plus first_rep_total), status.csv
+repetitions and writes runs/<date>_<commit>/raw/<model>.json.gz, then write
+runs/<date>_<commit>/: status.csv, meta.json, and models.csv (median + stddev over reps, plus
+first_rep_total), which derive.derive_run() computes from raw/, the source of truth.
 
-Worker mode (--worker MODEL --out FILE --reps N): load one model through pytorch's own
+Worker mode (--worker MODEL --raw-out FILE.json.gz --reps N): load one model through pytorch's own
 benchmarks/dynamo/huggingface.py loader, run it once in eager mode and compile a toy function
 (warms up lazy imports; the toy compile is recorded as startup_compile_s), then per rep:
 torch._dynamo.reset(), clear metrics/counters and the sympy cache, gc.collect(), compile with
---backend (aot_eager by default, or eager), call it once, and collect the metrics. Dumps the
-list of per-rep metrics as JSON.
+--backend (aot_eager by default, or eager), call it once, then (outside the timed region) record
+what PyTorch measured (collect_raw), first_call_s and the guard counts by type. Rewrites the
+raw file after every rep.
 
     pixi run -e hf bench                       # all models
     pixi run -e hf bench --models BertForMaskedLM --reps 1
@@ -19,99 +21,27 @@ list of per-rep metrics as JSON.
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import enum
 import gc
 import csv
 import datetime as dt
 import json
+import math
 import os
 import pathlib
 import platform
 import re
-import statistics
 import subprocess
 import sys
-import tempfile
 import time
 
-from dynamo_bench import config
+from dynamo_bench import config, derive
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 # ---------------------------------------------------------------- worker side
-def _bucketize(metrics, agg_times: dict[str, float], counters, backend_name: str = "eager") -> dict[str, float]:
-    """Turn per-frame CompilationMetrics + aggregated dynamo_timed events into PLAN.md §3 buckets.
-
-    The dynamo_timed events nest, so the buckets are derived to not overlap:
-      total     = sum of entire_frame_compile_time_s over compiled frames
-      restarts  = sum of dynamo_time_before_restart_s (time thrown away by restarted attempts)
-      tracing   = bytecode_tracing (all attempts) - restarts   (≈ tracing of the final attempts)
-      guard_build = build_guards
-      backend   = sum of backend_compile_time_s (≈ 0 for eager; AOTAutograd for aot_eager)
-      other     = total - tracing - restarts - guard_build - backend
-      aot_autograd = backend when the backend is aot_eager, else 0
-
-    entire_frame_compile_time_s covers the whole frame compile including the backend call, so
-    for aot_eager `total` = Dynamo + AOTAutograd. `bytecode_tracing` stops before
-    compile_subgraph (OutputGraph.mark_bytecode_tracing_stop), so the backend call is not
-    inside `tracing` and is subtracted only once.
-    """
-    frames = [m for m in metrics if not m.is_runtime]
-    total = sum(m.entire_frame_compile_time_s or 0.0 for m in frames)
-    restarts = sum(m.dynamo_time_before_restart_s or 0.0 for m in frames)
-    backend = sum(m.backend_compile_time_s or 0.0 for m in frames)
-    guard_build = agg_times.get("build_guards", 0.0)
-    tracing = max(0.0, agg_times.get("bytecode_tracing", 0.0) - restarts)
-    other = max(0.0, total - tracing - restarts - guard_build - backend)
-    recompiles = 0
-    for m in frames:
-        cid = str(m.compile_id or "")
-        mm = re.match(r"\[?(\d+)/(\d+)", cid)
-        if mm and int(mm.group(2)) > 0:
-            recompiles += 1
-    return {
-        "total": total,
-        "tracing": tracing,
-        "guard_build": guard_build,
-        "restarts": restarts,
-        "backend": backend,
-        "aot_autograd": backend if backend_name == "aot_eager" else 0.0,
-        "dynamo_total": total - (backend if backend_name == "aot_eager" else 0.0),
-        "aot_cumulative_s": sum(m.aot_autograd_cumulative_compile_time_us or 0 for m in frames) / 1e6,
-        "other": other,
-        "guard_eval_us": float(sum(m.guard_latency_us or 0 for m in frames)),
-        "graphs": float(counters["stats"].get("unique_graphs", 0)),
-        "graph_breaks": float(sum(counters["graph_break"].values())),
-        "recompiles": float(recompiles),
-        "guard_count": float(sum(m.guard_count or 0 for m in frames)),
-        "frames": float(len(frames)),
-    }
-
-
-# Tracing sub-phases: dynamo_timed events that run inside bytecode tracing. They nest
-# (variable building includes fake-tensor wrapping), so they are not additive.
-SUBPHASE_EVENTS = {
-    "sub_variable_builder": "variable_builder_call",
-    "sub_fake_wrap": "wrap_to_fake_tensor_and_record",
-    "sub_fake_prop": "get_fake_value",
-    "sub_create_proxy": "create_proxy",
-}
-
-
-# AOTAutograd parts (seconds, 0 under eager), only from timers PyTorch has itself (dynamo_timed):
-#   aot_total       create_aot_dispatcher_function (entered in create_aot_state and kept open
-#                   until the dispatcher returns)
-#   aot_metadata    aot_collect_metadata (functionalized fake run: mutations, aliasing)
-#   aot_joint_graph aot_trace_joint_graph (training only; 0 for these inference runs)
-#   aot_other       aot_total - metadata - joint_graph: graph capture, compile and other, which
-#                   PyTorch does not time separately.
-AOT_EVENTS = {
-    "aot_total": "create_aot_dispatcher_function",
-    "aot_metadata": "aot_collect_metadata",
-    "aot_joint_graph": "aot_trace_joint_graph",
-}
-
-
 def _instrument():
     """Patch Dynamo (worker process only, installed once) to collect every compiled frame's
     guard tree, so guards can be counted by type. No timers: only PyTorch's own are used.
@@ -164,8 +94,52 @@ def _count_guard_types(roots) -> dict[str, int]:
     return counts
 
 
-def worker(model_name: str, out: pathlib.Path, bench_dir: pathlib.Path, backend: str = "eager", reps: int = config.REPS) -> None:
-    """One process per model: load and warm up once, then `reps` measured compiles."""
+# ---------------------------------------------------------------- raw dump
+def _json_safe(x):
+    """Make PyTorch's records JSON-safe: sets -> sorted lists, tuples -> lists, enums -> their
+    value, non-finite floats and anything else unserialisable -> str."""
+    if x is None or isinstance(x, (bool, int, str)):
+        return x
+    if isinstance(x, float):
+        return x if math.isfinite(x) else str(x)
+    if isinstance(x, enum.Enum):
+        return _json_safe(x.value)
+    if isinstance(x, dict):
+        return {str(k): _json_safe(v) for k, v in x.items()}
+    if isinstance(x, (set, frozenset)):
+        return sorted((_json_safe(v) for v in x), key=lambda v: (type(v).__name__, str(v)))
+    if isinstance(x, (list, tuple)):
+        return [_json_safe(v) for v in x]
+    if dataclasses.is_dataclass(x) and not isinstance(x, type):
+        return _json_safe(dataclasses.asdict(x))
+    return str(x)
+
+
+def collect_raw(du, rep: int, first_call_s: float, guard_types: dict[str, int]) -> dict:
+    """Everything Dynamo / AOTAutograd recorded for one rep, read after the timed compile and
+    call (read-only: it changes no state and adds no work to the timed region).
+      events_s             compile_times(aggregate=True): {dynamo_timed event: total seconds}
+      event_durations_s    compilation_time_metrics: {event: [seconds per call]} (unaggregated)
+      compilation_metrics  get_compilation_metrics(): one record per compiled frame, all fields
+      counters             torch._dynamo.utils.counters: {category: {key: count}}
+    plus the runner's own first_call_s and the guard-tree counts by type."""
+    names, vals = du.compile_times(repr="csv", aggregate=True)
+    return {
+        "rep": rep,
+        "first_rep": rep == 0,
+        "first_call_s": first_call_s,
+        "guard_types": dict(sorted(guard_types.items())),
+        "events_s": {str(n): float(v) for n, v in zip(names, vals)},
+        "event_durations_s": {str(k): [float(t) for t in v] for k, v in du.compilation_time_metrics.items()},
+        "compilation_metrics": [_json_safe(dataclasses.asdict(m)) for m in du.get_compilation_metrics()],
+        "counters": {str(cat): _json_safe(dict(c)) for cat, c in du.counters.items()},
+    }
+
+
+def worker(model_name: str, raw_out: pathlib.Path, bench_dir: pathlib.Path, backend: str = "eager",
+           reps: int = config.REPS) -> None:
+    """One process per model: load and warm up once, then `reps` measured compiles. The raw
+    file (see derive.py) is rewritten after each rep."""
     import argparse as _ap
 
     import torch
@@ -201,8 +175,10 @@ def worker(model_name: str, out: pathlib.Path, bench_dir: pathlib.Path, backend:
     from sympy.core.cache import clear_cache as clear_sympy_cache
 
     inst = _instrument()  # patches installed once; counters reset every rep
-    results = []
-    for _ in range(reps):
+    raw = {"model": model_name, "backend": backend, "torch_version": torch.__version__,
+           "torch_commit": torch.version.git_version, "batch_size": batch_size,
+           "startup_compile_s": startup_compile_s, "blobs": {}, "reps": []}
+    for rep in range(reps):
         torch._dynamo.reset()
         du.clear_compilation_metrics()
         du.compilation_time_metrics.clear()
@@ -218,24 +194,12 @@ def worker(model_name: str, out: pathlib.Path, bench_dir: pathlib.Path, backend:
         call(compiled)
         first_call_s = time.perf_counter() - t0
 
-        names, vals = du.compile_times(repr="csv", aggregate=True)
-        agg = {n: float(v) for n, v in zip(names, vals)}
-        res = _bucketize(du.get_compilation_metrics(), agg, du.counters, backend)
-        res["first_call_s"] = first_call_s
-        for key, event in SUBPHASE_EVENTS.items():
-            res[key] = agg.get(event, 0.0)
-        res["sub_fake"] = res["sub_fake_wrap"] + res["sub_fake_prop"]
-        for key, event in AOT_EVENTS.items():
-            res[key] = agg.get(event, 0.0)
-        res["aot_other"] = max(0.0, res["aot_total"] - res["aot_metadata"] - res["aot_joint_graph"])
-        res["startup_compile_s"] = startup_compile_s  # measured once per process
-        guard_types = _count_guard_types(inst["roots"])
-        res["guard_types_total"] = float(sum(guard_types.values()))
-        for t, c in guard_types.items():
-            res["guard_type:" + t] = float(c)
-        results.append(res)
+        # Everything below runs after the timed compile and call; it only reads.
+        rec = collect_raw(du, rep, first_call_s, _count_guard_types(inst["roots"]))
+        derive.intern_blobs(rec, raw["blobs"])
+        raw["reps"].append(rec)
         del compiled
-    out.write_text(json.dumps({"model": model_name, "backend": backend, "batch_size": batch_size, "reps": results}))
+        derive.write_raw(raw_out, raw)
 
 
 # ---------------------------------------------------------------- parent side
@@ -246,21 +210,22 @@ def nightly_date(torch_version: str) -> str:
     return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
 
 
-def run_model(model: str, bench_dir: pathlib.Path, timeout: int, backend: str, reps: int) -> list[dict]:
-    """One pinned process runs all `reps` of a model; the timeout covers the whole process."""
-    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
-        out = pathlib.Path(f.name)
-    cmd = [sys.executable, "-m", "dynamo_bench.run", "--worker", model, "--out", str(out), "--bench-dir", str(bench_dir), "--backend", backend, "--reps", str(reps)]
+def run_model(model: str, bench_dir: pathlib.Path, timeout: int, backend: str, reps: int,
+              raw_out: pathlib.Path) -> dict:
+    """One pinned process runs all `reps` of a model; the timeout covers the whole process.
+    Returns the raw file it wrote. The worker rewrites raw_out after every rep, so a failed or
+    timed-out model leaves the reps it completed (or no file: a stale one is removed first)."""
+    raw_out.unlink(missing_ok=True)
+    raw_out.with_name(raw_out.name + ".tmp").unlink(missing_ok=True)
+    cmd = [sys.executable, "-m", "dynamo_bench.run", "--worker", model, "--raw-out", str(raw_out),
+           "--bench-dir", str(bench_dir), "--backend", backend, "--reps", str(reps)]
     if config.CPU_PIN:
         cmd = ["taskset", "-c", config.CPU_PIN, *cmd]
-    try:
-        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
-        if p.returncode != 0 or not out.stat().st_size:
-            tail = (p.stderr or p.stdout).strip().splitlines()[-1:] or ["unknown error"]
-            raise RuntimeError(tail[0][:300])
-        return json.loads(out.read_text())["reps"]
-    finally:
-        out.unlink(missing_ok=True)
+    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+    if p.returncode != 0 or not raw_out.exists():
+        tail = (p.stderr or p.stdout).strip().splitlines()[-1:] or ["unknown error"]
+        raise RuntimeError(tail[0][:300])
+    return derive.read_raw(raw_out)
 
 
 def load_avg() -> float:
@@ -290,8 +255,8 @@ def cpu_model() -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--worker")
-    ap.add_argument("--out")
     ap.add_argument("--bench-dir")
+    ap.add_argument("--raw-out", help="worker only: the raw file to write (see derive.py)")
     ap.add_argument("--models", nargs="*", default=None)
     ap.add_argument("--backend", default="eager", help="worker only")
     ap.add_argument("--backends", nargs="*", default=None, choices=config.ALL_BACKENDS)
@@ -300,7 +265,7 @@ def main() -> None:
     a = ap.parse_args()
 
     if a.worker:
-        worker(a.worker, pathlib.Path(a.out), pathlib.Path(a.bench_dir), a.backend, a.reps)
+        worker(a.worker, pathlib.Path(a.raw_out), pathlib.Path(a.bench_dir), a.backend, a.reps)
         return
 
     import torch
@@ -321,13 +286,14 @@ def main() -> None:
     loads = [load_avg()]
     started = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
-    rows, status = [], []
+    status = []
     backends = a.backends or config.BACKENDS
     for backend in backends:
         for model in models:
             reps, err = [], ""
             try:
-                reps = run_model(model, bench_dir, config.MODEL_TIMEOUT_S, backend, a.reps)
+                reps = derive.rep_metrics(run_model(model, bench_dir, config.MODEL_TIMEOUT_S, backend, a.reps,
+                                                    derive.raw_path(run_dir, model, backend)))
                 print(f"[{run_id}] {backend} {model}: totals " + ", ".join(f"{x['total']:.2f}s" for x in reps), flush=True)
             except subprocess.TimeoutExpired:
                 err = f"timeout after {config.MODEL_TIMEOUT_S}s"
@@ -340,23 +306,8 @@ def main() -> None:
                 status.append({"model": model, "backend": backend, "status": "timeout" if err.startswith("timeout") else "fail", "error": err})
                 continue
             status.append({"model": model, "backend": backend, "status": "pass", "error": ""})
-            gtypes = sorted({k for rep in reps for k in rep if k.startswith("guard_type:")})
-            for metric, unit in [*config.METRIC_UNITS.items(), *((g, "count") for g in gtypes)]:
-                xs = [rep.get(metric, 0.0) for rep in reps]
-                rows.append({
-                    "model": model,
-                    "backend": backend,
-                    "metric": metric,
-                    "value": round(statistics.median(xs), 6),
-                    "unit": unit,
-                    "stddev": round(statistics.stdev(xs), 6) if len(xs) > 1 else 0.0,
-                    "n": len(xs),
-                })
-            # Rep 1 runs on the coldest caches of the process; later reps are warmer.
-            rows.append({"model": model, "backend": backend, "metric": "first_rep_total",
-                         "value": round(reps[0]["total"], 6), "unit": "s", "stddev": 0.0, "n": 1})
 
-    write_run_dir(run_dir, rows, status, backends, models, {
+    write_run_dir(run_dir, status, backends, models, {
         "run_id": run_id,
         "date": date,
         "torch_version": torch.__version__,
@@ -378,11 +329,12 @@ def main() -> None:
     print(f"wrote {run_dir}")
 
 
-def write_run_dir(run_dir: pathlib.Path, rows: list[dict], status: list[dict], backends: list[str],
+def write_run_dir(run_dir: pathlib.Path, status: list[dict], backends: list[str],
                   models: list[str], common: dict, per_backend: dict) -> None:
-    """Write models.csv / status.csv / meta.json, replacing only the (model, backend) pairs run
-    this time and keeping every other row: the same nightly can be run once per backend, or again
-    later for extra models. Rows from schema-1 files have no `backend` column: they are eager."""
+    """Write status.csv / meta.json, replacing only the (model, backend) pairs run this time and
+    keeping every other row: the same nightly can be run once per backend, or again later for
+    extra models. Rows from schema-1 files have no `backend` column: they are eager. Then
+    models.csv is derived from raw/ (derive.derive_run, the same code as `pixi run derive`)."""
     ran = {(m, b) for m in models for b in backends}
 
     def merged(name: str, new_rows: list[dict], fields: list[str]) -> list[dict]:
@@ -398,7 +350,6 @@ def write_run_dir(run_dir: pathlib.Path, rows: list[dict], status: list[dict], b
             w.writerows(keep + new_rows)
         return keep
 
-    merged("models.csv", rows, ["model", "backend", "metric", "value", "unit", "stddev", "n"])
     kept_status = merged("status.csv", status, ["model", "backend", "status", "error"])
 
     old = {}
@@ -424,6 +375,7 @@ def write_run_dir(run_dir: pathlib.Path, rows: list[dict], status: list[dict], b
             per[b] = per_backend
     meta = {"schema_version": 2, **common, "backends": per}
     (run_dir / "meta.json").write_text(json.dumps(meta, indent=1) + "\n")
+    derive.derive_run(run_dir, verbose=False)
 
 
 if __name__ == "__main__":

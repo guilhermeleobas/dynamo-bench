@@ -41,6 +41,9 @@ python = "3.12.*"
 build-site = { cmd = "python -m dynamo_bench.build_site", description = "Turn runs/*/ CSVs into site/data.js" }
 serve = { cmd = "python -m http.server 8000 --bind 127.0.0.1 --directory site", depends-on = ["build-site"], description = "Serve the dashboard at http://localhost:8000" }
 backfill = { cmd = "python -m dynamo_bench.backfill", description = "Run past nightlies: pixi run backfill 20261107 20261114 ... [--models=A,B]" }
+raw-summary = { cmd = "python -m dynamo_bench.raw_summary", description = "Print what runs/<run>/raw/*.json.gz holds (pixi run raw-summary <run id or path>)" }
+derive = { cmd = "python -m dynamo_bench.derive", description = "Recompute runs/<run>/models.csv from runs/<run>/raw/ (pixi run derive <run id or path> ... or --all; runs without raw/ are skipped)" }
+timers = { cmd = "python -m dynamo_bench.timers", description = "Print the dynamo_timed timer tree per model from runs/<run>/raw/ (pixi run timers <run id or path> [--model NAME])" }
 
 [environments]
 hf = { features = ["hf"], no-default-feature = true }

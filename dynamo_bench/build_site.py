@@ -107,6 +107,45 @@ def compute_flags(runs_meta, values):
     return flags
 
 
+def timer_trees(run_id: str, backend: str) -> dict[str, dict]:
+    """{model: PyTorch's timer tree} for one run, from runs/<run>/raw/ via dynamo_bench.timers
+    (same parent map, "(no timer)" remainders and restart grouping as `pixi run timers`).
+    Nodes are compact for data.js: {name, value: seconds, calls (when > 1), kind (unless
+    "timer"), children (when any)}; descriptions go once into data.js's timer_desc.
+    Runs without raw/ give {}."""
+    from dynamo_bench import derive, timers
+
+    raw = RUNS / run_id / "raw"
+    if not raw.is_dir():
+        return {}
+
+    def compact(n: dict) -> dict:
+        out = {"name": n["name"], "value": None if n["s"] is None else round(n["s"], 5)}
+        if n["calls"] and n["calls"] > 1:
+            out["calls"] = n["calls"]
+        if n["kind"] != "timer":
+            out["kind"] = n["kind"]
+        if n["children"]:
+            out["children"] = [compact(c) for c in n["children"]]
+        TIMER_DESC.setdefault(n["name"], n["desc"])
+        return out
+
+    trees = {}
+    for p in sorted(raw.glob("*.json.gz")):
+        doc = derive.read_raw(p)
+        if doc.get("backend") == backend and doc.get("reps"):
+            trees[doc["model"]] = compact(timers.tree(doc)[0])
+    return trees
+
+
+TIMER_DESC: dict[str, str] = {}
+
+
+# Tracing check: variable building + fake tensor propagation + graph nodes may exceed tracing by
+# this much (timer noise between medians) before build_site reports an overlap.
+OVERLAP_TOL = 0.02
+
+
 def main() -> None:
     all_runs = load_runs()
     if not all_runs:
@@ -120,6 +159,8 @@ def main() -> None:
     ]
     runs_meta = [r["meta"] for r in runs]
     by_backend: dict[str, dict] = {}
+    tracing_checks: list[float] = []   # (variable building + fake prop + graph nodes) / tracing
+    tracing_overlaps: list[str] = []
     for backend in BACKENDS:
         values: dict[str, dict[str, list]] = {}
         status: dict[str, list[str]] = {}
@@ -142,6 +183,23 @@ def main() -> None:
                 for a, md, jg in zip(v["aot_autograd"], v["aot_metadata"], v["aot_joint_graph"])
             ]
             v["aot_other_sd"] = [None] * len(mv)
+            # Dynamo "other" = Dynamo - tracing - guard build - restarts, from the medians, floored
+            # at 0, so Dynamo's parts add up to Dynamo's time everywhere on the site. (The runner's
+            # per-rep "other" has a median that differs from this by up to ~1%.) Same no-stddev rule.
+            v["other"] = [
+                None if d is None or tr is None or gb is None else max(0.0, d - tr - gb - (rs or 0.0))
+                for d, tr, gb, rs in zip(v["dynamo_total"], v["tracing"], v["guard_build"], v["restarts"])
+            ]
+            v["other_sd"] = [None] * len(mv)
+            # Check that the non-overlapping tracing sub-timers (variable building, which includes
+            # fake tensor wrapping; fake tensor propagation; graph nodes) fit inside tracing.
+            for i, (tr, vb, fp, gn) in enumerate(zip(v["tracing"], v["sub_variable_builder"], v["sub_fake_prop"], v["sub_create_proxy"])):
+                if tr is None or vb is None or fp is None or gn is None:
+                    continue
+                parts = vb + fp + gn
+                tracing_checks.append(parts / tr if tr else 0.0)
+                if tr and parts > tr * (1 + OVERLAP_TOL):
+                    tracing_overlaps.append(f"  {runs_meta[i]['date']} {model}: sub-timers {parts:.3f}s > tracing {tr:.3f}s (+{(parts / tr - 1) * 100:.1f}%)")
             values[model] = v
             status[model] = [r["status"].get(backend, {}).get(model, "missing") for r in runs]
             # Guard counts by type. A run without any guard_type rows for a model was recorded
@@ -150,8 +208,11 @@ def main() -> None:
             types = sorted({t for pr in per_run for t in pr}, key=lambda t: -max(pr.get(t, 0) for pr in per_run))
             if types:
                 guard_types[model] = {t: [pr.get(t, 0.0) if pr else None for pr in per_run] for t in types}
+        trees = [timer_trees(m["run_id"], backend) for m in runs_meta]
         by_backend[backend] = {
             "values": values,
+            # Per model, one PyTorch timer tree per run (null: the run has no raw/ data).
+            "timers": {m: [t.get(m) for t in trees] for m in models if any(m in t for t in trees)},
             "status": status,
             "guard_types": guard_types,
             "flags": compute_flags(runs_meta, values),
@@ -170,8 +231,15 @@ def main() -> None:
         "backends": backends,
         "default_backend": backends[0],
         "by_backend": by_backend,
+        "timer_desc": {k: v for k, v in sorted(TIMER_DESC.items()) if v},
     }
     OUT.write_text("window.DASH_DATA = " + json.dumps(data, indent=1) + ";\n")
+    if tracing_overlaps:
+        print(f"tracing check: {len(tracing_overlaps)} of {len(tracing_checks)} run x model pairs have sub-timers > tracing by more than {OVERLAP_TOL:.0%}:")
+        print("\n".join(tracing_overlaps))
+    elif tracing_checks:
+        print(f"tracing check: variable building + fake prop + graph nodes <= tracing (within {OVERLAP_TOL:.0%}) "
+              f"for all {len(tracing_checks)} run x model pairs; largest share of tracing {max(tracing_checks):.1%}")
     print(f"wrote {OUT} ({len(runs)} {SITE_BACKEND} runs of {len(all_runs)} run dirs, {len(models)} models, {len(flags)} flags)")
 
 

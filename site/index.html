@@ -30,6 +30,13 @@
   --aot-1: #a23564;
   --aot-2: #c35481;
   --aot-3: #e6739f;
+  --fl-root: #52514e;
+  --fl-d1: #104281;
+  --fl-d2: #1c5cab;
+  --fl-d3: #5598e7;
+  --fl-d4: #86b6ef;
+  --fl-none: #e8e7e1;
+  --fl-hatch: #c9c8be;
   --good: #0ca30c;
   --good-text: #006300;
   --critical: #d03b3b;
@@ -62,6 +69,13 @@
     --aot-1: #ac3e6c;
     --aot-2: #ce5d8a;
     --aot-3: #f07ca8;
+    --fl-root: #55544f;
+    --fl-d1: #256abf;
+    --fl-d2: #3987e5;
+    --fl-d3: #6da7ec;
+    --fl-d4: #b7d3f6;
+    --fl-none: #2b2b29;
+    --fl-hatch: #46453f;
     --good: #0ca30c;
     --good-text: #0ca30c;
     --critical: #d03b3b;
@@ -94,6 +108,13 @@
   --aot-1: #ac3e6c;
   --aot-2: #ce5d8a;
   --aot-3: #f07ca8;
+  --fl-root: #55544f;
+  --fl-d1: #256abf;
+  --fl-d2: #3987e5;
+  --fl-d3: #6da7ec;
+  --fl-d4: #b7d3f6;
+  --fl-none: #2b2b29;
+  --fl-hatch: #46453f;
   --good: #0ca30c;
   --good-text: #0ca30c;
   --critical: #d03b3b;
@@ -149,8 +170,6 @@ nav a[aria-current="page"] { color: var(--text-primary); background: var(--surfa
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-.legend .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.legend .grp b { font-weight: 600; color: var(--text-primary); }
 
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .grid-2 .card { margin-bottom: 0; }
@@ -206,6 +225,27 @@ td.muted { color: var(--text-muted); }
 .help p, .help li { color: var(--text-secondary); max-width: 760px; }
 .help dt { font-weight: 600; margin-top: 10px; }
 .help dd { margin: 2px 0 0; color: var(--text-secondary); max-width: 760px; }
+/* Timer flame graph (d3-flame-graph): override the library's look with the site's tokens. */
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 24px; }
+.card-head > div:first-child { flex: 1 1 320px; min-width: 0; }
+.flame { position: relative; margin-top: 12px; }
+.flame .d3-flame-graph rect { stroke: var(--surface-1); stroke-width: 2px; fill-opacity: 1; }
+.flame .d3-flame-graph rect:hover { stroke: var(--text-primary); stroke-width: 1px; }
+/* Zoomed out ancestors (the breadcrumb rows): faint fill, full-contrast text. */
+.flame .d3-flame-graph .fade { opacity: 1 !important; }
+.flame .d3-flame-graph .fade rect { fill-opacity: 0.28; }
+.flame .d3-flame-graph-label { font: 12px/22px system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 6px; padding: 0; color: inherit; }
+.flame .d3-flame-graph-label[data-fit="name"]::after, .flame .d3-flame-graph-label[data-fit="none"]::after { content: none; }
+.flame .d3-flame-graph-label[data-fit="full"]::after { content: attr(data-s); opacity: 0.85; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.flame .d3-flame-graph-label[data-fit="none"] { visibility: hidden; }
+.flame-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 4px; }
+.flame-bar button { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.flame-bar button[disabled] { color: var(--text-muted); cursor: default; }
+.flame-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-secondary); }
+.flame-key span { display: inline-flex; align-items: center; gap: 6px; }
+.flame-key i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+pre.tree { margin: 8px 0 0; font-size: 12px; line-height: 1.45; white-space: pre; }
+pre.tree .muted { color: var(--text-muted); }
 </style>
 </head>
 <body>
@@ -230,8 +270,13 @@ td.muted { color: var(--text-muted); }
 </div>
 <div class="tip" id="tip" role="tooltip"></div>
 
-<!-- Chart.js 4.4.1 UMD, vendored from https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js -->
-<script src="vendor/chart.umd.min.js"></script>
+<!-- Chart libraries from jsDelivr, pinned to exact versions: Chart.js 4.4.1 (bar and line charts),
+     d3 7.9.0 and d3-flame-graph 4.1.3 (the timer flame graph). Offline, the charts show a note
+     and the tables and text still render (HAS_CHART / HAS_FLAME below). -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/d3-flame-graph@4.1.3/dist/d3-flamegraph.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-flame-graph@4.1.3/dist/d3-flamegraph.min.js"></script>
 <script src="data.js"></script>
 <script>
 "use strict";
@@ -241,7 +286,7 @@ const tip = document.getElementById("tip");
 const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)", "var(--series-6)", "var(--series-7)"];
 
 const METRICS = {
-  breakdown:     { label: "Compile time (breakdown)", unit: "s" },
+  breakdown:     { label: "Compile time", unit: "s" },
   total:         { label: "Total compile time (Dynamo + AOTAutograd)", unit: "s" },
   dynamo_total:  { label: "Dynamo compile time (excluding AOTAutograd)", unit: "s" },
   tracing:       { label: "Bytecode tracing", unit: "s" },
@@ -268,7 +313,7 @@ const METRICS = {
 };
 // One sentence per metric: Graphs and Compare show it under the selector, Help lists them all.
 const METRIC_DESC = {
-  breakdown: "Total compile time of each run, stacked: Dynamo's phases (tracing, guard build, restarts, other) in blue, then AOTAutograd's parts (metadata, joint graph, other) in pink. Each phase is a median over repetitions, so the stack can differ from the total by a fraction of a percent.",
+  breakdown: "Total compile time of each run, stacked as Dynamo and AOTAutograd. Both are medians over repetitions, so the bar can differ from the total by a fraction of a percent. Run details splits one run further, by PyTorch timer.",
   total: "Time Dynamo spent compiling the model's first call: tracing, building guards and any restarts (plus AOTAutograd with aot_eager).",
   dynamo_total: "Dynamo's own compile time: the total minus AOTAutograd, i.e. tracing, guard build, restarts and other. Same as the total under eager.",
   tracing: "Time Dynamo spent stepping through the model's Python bytecode and recording the graph, excluding discarded attempts.",
@@ -323,7 +368,12 @@ function hideTip() { tip.style.display = "none"; }
 const lastIdx = D.runs.length - 1;
 function lastValid(arr) { for (let i = arr.length - 1; i >= 0; i--) if (arr[i] != null) return i; return -1; }
 
-// ---------- charts (Chart.js, vendored in vendor/) ----------
+// ---------- charts (Chart.js, from the CDN) ----------
+// If a library did not load (offline), charts show NO_LIB instead and everything else renders.
+const HAS_CHART = typeof window.Chart !== "undefined";
+const HAS_FLAME = typeof window.d3 !== "undefined" && typeof window.flamegraph === "function";
+const NO_LIB = '<p class="empty">Charts need an internet connection to load their library.</p>';
+if (!HAS_CHART) window.Chart = { defaults: { font: {} }, register() {}, instances: {} };
 // Colors come from the CSS tokens at render time; every chart is rebuilt on theme change.
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const seriesColor = k => css(`--series-${k + 1}`);
@@ -343,6 +393,7 @@ function themeOpts() {
 }
 // Mount a chart in `container` at a fixed height (Chart.js handles width / resizes).
 function mountChart(container, height, ariaLabel, config) {
+  if (!HAS_CHART) { container.innerHTML = NO_LIB; return null; }
   if (container._chart) { liveCharts.delete(container._chart); container._chart.destroy(); }
   container.innerHTML = `<div style="position:relative;height:${height}px;width:100%"><canvas role="img" aria-label="${esc(ariaLabel)}"></canvas></div>`;
   config.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: false }, config.options);
@@ -390,18 +441,13 @@ Chart.register(endLabelPlugin, rowLabelPlugin);
 
 // Stacked bar datasets, one per bucket: 2px surface border on the end edge for the gaps,
 // rounded end on the outermost non-zero segment only.
-function stackDatasets(cols, labels, colors, surface, { horizontal = false, gapAfter = -1 } = {}) {
+function stackDatasets(cols, labels, colors, surface, { horizontal = false } = {}) {
   const top = i => { let t = -1; cols.forEach((c, k) => { if (c[i] > 0) t = k; }); return t; };
-  // Last non-zero segment of the first group, if a non-zero segment of the second group follows.
-  const boundary = i => {
-    if (gapAfter < 0 || !cols.slice(gapAfter + 1).some(c => c[i] > 0)) return -1;
-    let b = -1; for (let k = 0; k <= gapAfter; k++) if (cols[k][i] > 0) b = k; return b;
-  };
   return labels.map((label, k) => ({
     label, data: cols[k].map(v => (v > 0 ? v : null)), stack: "s",
     backgroundColor: colors[k], hoverBackgroundColor: colors[k], borderColor: surface, borderSkipped: "start",
     borderWidth: ctx => {
-      const w = top(ctx.dataIndex) === k ? 0 : boundary(ctx.dataIndex) === k ? 6 : 2;
+      const w = top(ctx.dataIndex) === k ? 0 : 2;
       return horizontal ? { right: w, left: 0, top: 0, bottom: 0 } : { top: w, left: 0, right: 0, bottom: 0 };
     },
     borderRadius: ctx => (top(ctx.dataIndex) === k ? 4 : 0),
@@ -410,7 +456,7 @@ function stackDatasets(cols, labels, colors, surface, { horizontal = false, gapA
 
 // Horizontal stacked bars, one row per model with its name above the bar and the total after it.
 // rows: [{ model, parts: [per segment], total }]; total == null means no data for that model.
-function hStack(container, { rows, labels, colors, aria, tick, totalText, tipHTML, gapAfter = -1, rowH = 52, drawBelow }) {
+function hStack(container, { rows, labels, colors, aria, tick, totalText, tipHTML, rowH = 52 }) {
   const T = themeOpts();
   const cols = labels.map((_, k) => rows.map(r => (r.total == null ? null : r.parts[k])));
   // Room on the right for the longest total label.
@@ -419,7 +465,7 @@ function hStack(container, { rows, labels, colors, aria, tick, totalText, tipHTM
   const padR = Math.ceil(Math.max(40, ...rows.filter(r => r.total != null).map(r => mctx.measureText(totalText(r.total)).width))) + 14;
   return mountChart(container, rows.length * rowH + 28, aria, {
     type: "bar",
-    data: { labels: rows.map(r => r.model), datasets: stackDatasets(cols, labels, colors, T.surface, { horizontal: true, gapAfter }) },
+    data: { labels: rows.map(r => r.model), datasets: stackDatasets(cols, labels, colors, T.surface, { horizontal: true }) },
     options: {
       indexAxis: "y", layout: { padding: { right: padR, top: 18 } },
       datasets: { bar: { barThickness: 20 } },
@@ -439,78 +485,47 @@ function hStack(container, { rows, labels, colors, aria, tick, totalText, tipHTM
       const ctx = ch.ctx; ctx.save(); ctx.fillStyle = T.text2; ctx.font = `12px ${Chart.defaults.font.family}`; ctx.textBaseline = "middle";
       const xs = ch.scales.x, ys = ch.scales.y;
       rows.forEach((r, i) => { if (r.total != null) ctx.fillText(totalText(r.total), xs.getPixelForValue(r.parts.reduce((a, p) => a + (p || 0), 0)) + 8, ys.getPixelForValue(i)); });
-      if (drawBelow) { ctx.font = `11px ${Chart.defaults.font.family}`; ctx.fillStyle = T.text2; ctx.textBaseline = "top"; drawBelow(ctx, xs, ys); }
       ctx.restore();
     } }],
   });
 }
-// Compile time per model in one run: Dynamo's 4 phases, then AOTAutograd's parts.
-// "AOTAutograd: other" = AOTAutograd minus the timed parts, so the AOT parts add up to AOTAutograd.
-const SPLIT = [
-  { group: "Dynamo", label: "tracing", key: "tracing", color: "--dyn-1" },
-  { group: "Dynamo", label: "guard build", key: "guard_build", color: "--dyn-2" },
-  { group: "Dynamo", label: "restarts", key: "restarts", color: "--dyn-3" },
-  { group: "Dynamo", label: "other", key: "other", color: "--dyn-4" },
-  { group: "AOTAutograd", label: "metadata", key: "aot_metadata", color: "--aot-1" },
-  { group: "AOTAutograd", label: "joint graph", key: "aot_joint_graph", color: "--aot-2" },
-  { group: "AOTAutograd", label: "other", key: "aot_other", color: "--aot-3" },
-];
-const SPLIT_DYN = 4;   // first 4 entries are Dynamo
-// One model in run i, split into SPLIT's parts. aot_other comes from build_site
-// (AOTAutograd - metadata - joint graph), so the AOT parts add up to AOTAutograd.
-function splitRow(model, i) {
-  const v = D.values[model], aot = v.aot_autograd[i];
-  const dyn = SPLIT.slice(0, SPLIT_DYN).map(s => v[s.key][i]);
-  const split = aot != null && v.aot_metadata[i] != null && v.aot_other[i] != null;   // older runs have no AOT sub-timers
-  const aotParts = split ? [v.aot_metadata[i], v.aot_joint_graph[i] || 0, v.aot_other[i]] : [null, null, aot];
-  const dynTotal = dyn.reduce((a, p) => a + (p || 0), 0);
-  return { model, parts: [...dyn, ...aotParts], total: v.total[i], dynTotal, aotTotal: aot, split };
+// Graphs stacked bars over runs: one bar per run for one model (oldest left), each model on its
+// own scale. Compile time stacks Dynamo + AOTAutograd, which add up to the total.
+const STACKS = {
+  breakdown: { total: "total", parts: [
+    { label: "Dynamo", key: "dynamo_total", color: "--dyn-1" },
+    { label: "AOTAutograd", key: "aot_autograd", color: "--aot-1" },
+  ] },
+};
+function stackLegendHTML(metric) {
+  return `<div class="legend">${STACKS[metric].parts.map(s => `<span><i style="background:var(${s.color})"></i>${esc(s.label)}</span>`).join("")}</div>`;
 }
-const splitRows = i => D.models.map(m => splitRow(m, i));
-const splitCols = rows => SPLIT.map((_, k) => rows.map(r => (r.total == null ? null : r.parts[k])));
-function splitLegendHTML() {
-  const grp = (name, items) => `<span class="grp"><b>${name}:</b>${items.map(s => `<span><i style="background:var(${s.color})"></i>${esc(s.label)}</span>`).join("")}</span>`;
-  return `<div class="legend" style="gap:6px 24px">${grp("Dynamo", SPLIT.slice(0, SPLIT_DYN))}${grp("AOTAutograd", SPLIT.slice(SPLIT_DYN))}</div>`;
+// Values of each part for one model in run i.
+function stackRow(spec, v, i) {
+  const total = v[spec.total][i];
+  if (total == null) return { total: null, parts: spec.parts.map(() => null) };
+  return { total, parts: spec.parts.map(s => (v[s.key] && v[s.key][i] != null ? v[s.key][i] : 0)) };
 }
-function splitTipHTML(r, title = r.model, extra = "") {
-  if (r.total == null) return `<div class="t">${esc(title)}</div><div class="r"><span>No data</span><span></span></div>` + extra;
-  const pc = x => (r.total ? ` · ${(x / r.total * 100).toFixed(0)}%` : "");
-  const head = (name, x) => `<div class="r" style="font-weight:600;margin-top:4px"><span style="color:var(--text-primary)">${name}</span><span>${fmt("total", x)}${pc(x)}</span></div>`;
-  const line = k => `<div class="r" style="padding-left:8px"><span><i style="background:var(${SPLIT[k].color})"></i>${esc(SPLIT[k].label)}</span><span>${fmt("total", r.parts[k])}</span></div>`;
-  return `<div class="t">${esc(title)}</div>` +
-    head("Dynamo", r.dynTotal) + [0, 1, 2, 3].map(line).join("") +
-    head("AOTAutograd", r.aotTotal) + (r.split ? [4, 5, 6].filter(k => k !== 5 || r.parts[5]).map(line).join("") : `<div class="r" style="padding-left:8px"><span>not split in this run</span><span></span></div>`) +
-    `<div class="r" style="margin-top:6px;font-weight:600"><span style="color:var(--text-primary)">Total</span><span>${fmt("total", r.total)}</span></div>` + extra;
-}
-function stackedBars(container, rows) {
-  return hStack(container, {
-    rows, labels: SPLIT.map(s => s.group + ": " + s.label), colors: SPLIT.map(s => css(s.color)),
-    aria: "Compile time per model, split into Dynamo and AOTAutograd parts", tick: { callback: secTick },
-    totalText: t => fmt("total", t), tipHTML: i => splitTipHTML(rows[i]), gapAfter: SPLIT_DYN - 1, rowH: 66,
-    // Group subtotals under the bar, each only where its group is wide enough for the label.
-    drawBelow(ctx, xs, ys) {
-      rows.forEach((r, i) => {
-        if (r.total == null) return;
-        const y = ys.getPixelForValue(i) + 13, x0 = xs.getPixelForValue(0), x1 = xs.getPixelForValue(r.dynTotal);
-        const x2 = xs.getPixelForValue(r.dynTotal + (r.aotTotal || 0));
-        const put = (text, a, b) => { if (ctx.measureText(text).width <= b - a - 4) ctx.fillText(text, a, y); };
-        put(`Dynamo ${fmt("total", r.dynTotal)}`, x0, x1);
-        if (r.aotTotal) put(`AOT ${fmt("total", r.aotTotal)}`, x1 + 6, x2);
-      });
-    },
-  });
-}
-
-// Vertical stacked bars over runs for one model: one bar per run (oldest left), segments = the
-// Run details split (Dynamo parts in blue, a 6px gap, AOTAutograd parts in pink).
-function breakdownChart(container, { model, height = 180, onPick }) {
-  const T = themeOpts();
-  const v = D.values[model];
-  const rows = D.runs.map((_, i) => splitRow(model, i));
-  const li = lastValid(v.total);
-  mountChart(container, height, `Compile time breakdown per run, ${model}`, {
+function breakdownChart(container, { model, metric = "breakdown", height = 180, onPick }) {
+  const T = themeOpts(), spec = STACKS[metric], v = D.values[model];
+  const rows = D.runs.map((_, i) => stackRow(spec, v, i));
+  const order = spec.parts.map((s, k) => ({ s, col: rows.map(r => r.parts[k]) }));
+  const li = lastValid(rows.map(r => r.total));
+  const tipHTML = i => {
+    const r = rows[i], run = D.runs[i], head = `<div class="t">${esc(run.date)}</div>`;
+    const foot = `<div class="r"><span>torch</span><span class="mono">${esc(run.torch_commit.slice(0, 11))}</span></div>`;
+    if (r.total == null) return head + `<div class="r"><span>${esc(METRICS[metric].label)}</span><span>no data</span></div>` + foot;
+    const pc = x => (r.total ? ` · ${(x / r.total * 100).toFixed(0)}%` : "");
+    const lines = order.map(({ s, col }) => {
+      const x = col[i];
+      if (x == null) return "";
+      return `<div class="r"><span><i style="background:var(${s.color})"></i>${esc(s.label)}</span><span>${fmt("total", x)}${pc(x)}</span></div>`;
+    }).join("");
+    return head + lines + `<div class="r" style="margin-top:4px;font-weight:600"><span style="color:var(--text-primary)">${esc(METRICS[spec.total].label.replace(/ \(.*\)$/, ""))}</span><span>${fmt("total", r.total)}</span></div>` + foot;
+  };
+  mountChart(container, height, `${METRICS[metric].label} per run, ${model}`, {
     type: "bar",
-    data: { labels: D.runs.map(r => shortDate(r.date)), datasets: stackDatasets(splitCols(rows), SPLIT.map(s => s.group + ": " + s.label), SPLIT.map(s => css(s.color)), T.surface, { gapAfter: SPLIT_DYN - 1 }) },
+    data: { labels: D.runs.map(r => shortDate(r.date)), datasets: stackDatasets(order.map(o => o.col), order.map(o => o.s.label), order.map(o => css(o.s.color)), T.surface) },
     options: {
       layout: { padding: { right: 52 } },
       datasets: { bar: { maxBarThickness: 24, categoryPercentage: 0.5, barPercentage: 1 } },
@@ -523,9 +538,8 @@ function breakdownChart(container, { model, height = 180, onPick }) {
       },
       plugins: {
         legend: { display: false },
-        tooltip: { enabled: false, external: externalTip(i => splitTipHTML(rows[i], D.runs[i].date,
-          `<div class="r"><span>torch</span><span class="mono">${esc(D.runs[i].torch_commit.slice(0, 11))}</span></div>`)) },
-        endLabel: li < 0 ? false : { index: li, text: fmt("total", v.total[li]), color: T.text2, dy: 0 },
+        tooltip: { enabled: false, external: externalTip(tipHTML) },
+        endLabel: li < 0 ? false : { index: li, text: fmt("total", rows[li].total), color: T.text2, dy: 0 },
       },
     },
   });
@@ -814,46 +828,6 @@ function viewCompare(q) {
   drawTable();
 }
 
-function subphaseCard(i) {
-  const cols = ["sub_variable_builder", "sub_fake", "sub_create_proxy"];
-  const has = D.models.some(m => cols.some(c => D.values[m][c][i] != null));
-  const body = !has
-    ? `<p class="empty">Not measured in this run (${esc(D.runs[i].date)}). Sub-phases were added to the runner after it; the next run fills this table.</p>`
-    : `<div class="tablewrap"><table>
-        <thead><tr><th>Model</th><th class="num">Bytecode tracing</th>${cols.map(c => `<th class="num">${METRICS[c].label}</th>`).join("")}</tr></thead>
-        <tbody>${D.models.map(m => {
-          const v = D.values[m], tr = v.tracing[i];
-          const cell = c => v[c][i] == null ? '<td class="num muted">—</td>'
-            : `<td class="num">${fmt("total", v[c][i])}${tr ? ` <span class="muted">· ${(v[c][i] / tr * 100).toFixed(0)}%</span>` : ""}</td>`;
-          return `<tr><td>${esc(m)}</td><td class="num">${fmt("total", tr)}</td>${cols.map(cell).join("")}</tr>`;
-        }).join("")}</tbody></table></div>`;
-  return `<section class="card">
-      <h2>Inside bytecode tracing, ${esc(D.runs[i].date)}</h2>
-      <p class="desc">Timers Dynamo already has inside tracing, with each one's share of tracing time. They nest (variable building includes fake-tensor wrapping), so the shares don't add up to 100%. Fake tensors = wrapping real tensors + propagating ops.</p>
-      ${body}
-    </section>`;
-}
-
-function aotCard(i) {
-  const cols = ["aot_metadata", "aot_joint_graph", "aot_other"];
-  const has = D.models.some(m => cols.some(c => D.values[m][c] && D.values[m][c][i] != null));
-  const body = !has
-    ? `<p class="empty">Not measured in this run (${esc(D.runs[i].date)}). AOTAutograd sub-phases were added to the runner after it; the next run fills this table.</p>`
-    : `<div class="tablewrap"><table>
-        <thead><tr><th>Model</th><th class="num">AOTAutograd</th>${["Metadata collection", "Joint graph", "other"].map(h => `<th class="num">${h}</th>`).join("")}</tr></thead>
-        <tbody>${D.models.map(m => {
-          const v = D.values[m], tot = v.aot_autograd[i];
-          const cell = c => v[c][i] == null ? '<td class="num muted">—</td>'
-            : `<td class="num">${fmt("total", v[c][i])}${tot ? ` <span class="muted">· ${(v[c][i] / tot * 100).toFixed(0)}%</span>` : ""}</td>`;
-          return `<tr><td>${esc(m)}</td><td class="num">${fmt("total", tot)}</td>${cols.map(cell).join("")}</tr>`;
-        }).join("")}</tbody></table></div>`;
-  return `<section class="card">
-      <h2>Inside AOTAutograd, ${esc(D.runs[i].date)}</h2>
-      <p class="desc">Where AOTAutograd's time goes, using only PyTorch's own timers, with each part's share. These runs are inference, so there is no joint graph. Graph capture, compile and the rest are not timed separately, so they are one left-over column, other: AOTAutograd minus the timed parts.</p>
-      ${body}
-    </section>`;
-}
-
 // Guard types: the 7 largest overall (all runs, all models) get their own segment, the rest
 // fold into "Other". Colors follow the type: known types have a fixed slot, any other
 // type that makes the top 7 takes the first free slot. Stack order = slot order.
@@ -922,7 +896,7 @@ function guardTypesCard(i) {
   const groups = guardGroups();
   return `<section class="card">
       <h2>Guards by type, ${esc(D.runs[i].date)}</h2>
-      <p class="desc">Leaf guards in every compiled frame's guard tree, by type: the 7 most common types overall, the rest grouped as Other. Hover a bar for every type and its change vs the run before (▲/▼).</p>
+      <p class="desc">Leaf guards in every compiled frame's guard tree, by type: the 7 most common types overall, the rest grouped as Other. Hover a bar for every type${D.runs.length > 1 ? " and its change vs the run before (▲/▼)" : ""}.</p>
       <div class="legend">${groups.map(g => `<span><i style="background:${guardColor(g)}"></i>${g.slot != null ? `<span class="mono" style="font-size:12px">${esc(g.label)}</span>` : esc(g.label)}</span>`).join("")}</div>
       <div id="guard-bars"></div>
       <details><summary>Show as table</summary><div class="tablewrap"><table>
@@ -935,46 +909,196 @@ function guardTypesCard(i) {
 function viewLatest(q) {
   let i = runIdx(q.run); if (i < 0) i = lastIdx;
   const r = D.runs[i];
-  const has = D.models.some(m => D.values[m].total[i] != null);
   view.innerHTML = `
     <section class="card">
       <div class="sel"><label>Run<select id="l-run">${runOptions(i)}</select></label></div>
       <p class="desc" style="margin:10px 0 0">torch ${esc(r.torch_version)} (${commitLink(r.torch_commit)}) · transformers ${esc(r.transformers_version)}${i === lastIdx ? " · latest run" : ""}</p>
     </section>
-    <section class="card">
-      <h2>Where compile time goes, ${esc(r.date)}</h2>
-      <p class="desc">Total compile time per model in this run: Dynamo's phases in blue, then AOTAutograd's parts in pink. Hover a bar for the numbers.</p>
-      ${has ? `${splitLegendHTML()}
-      <div id="bars"></div>
-      <details><summary>Show as table</summary><div class="tablewrap"><table>
-        <thead><tr><th>Model</th>${SPLIT.map(s => `<th class="num">${s.group}: ${esc(s.label)}</th>`).join("")}<th class="num">Total</th></tr></thead>
-        <tbody>${splitRows(i).map(x => `<tr><td>${esc(x.model)}</td>${x.parts.map(p => `<td class="num">${fmt("total", p)}</td>`).join("")}<td class="num">${fmt("total", x.total)}</td></tr>`).join("")}</tbody>
-      </table></div></details>` : `<p class="empty">This run has no results.</p>`}
-    </section>
-    ${subphaseCard(i)}
-    ${aotCard(i)}
+    ${timersCard(i, q)}
     ${guardTypesCard(i)}`;
-  document.getElementById("l-run").addEventListener("change", e => { location.hash = "#/latest?run=" + encodeURIComponent(e.target.value); });
-  if (has) onResize(() => stackedBars(document.getElementById("bars"), splitRows(i)));
+  document.getElementById("l-run").addEventListener("change", e => {
+    const m = document.getElementById("t-model");
+    location.hash = "#/latest?run=" + encodeURIComponent(e.target.value) + (m ? "&model=" + encodeURIComponent(m.value) : "");
+  });
+  wireTimers(i, q);
   if (document.getElementById("guard-bars")) onResize(() => guardBars(document.getElementById("guard-bars"), i));
 }
 
-// Graphs metric list. The phases inside the breakdown bars (total, Dynamo phases, AOTAutograd) are
-// not separate options; Compare still offers them.
+// ---------- PyTorch timer tree as a flame graph (d3-flame-graph 4.1.3, from the CDN) ----------
+// The tree comes from data.js (build_site -> dynamo_bench/timers.py: fixed parent map,
+// "(no timer)" remainders, restart attempts grouped). Each node's value is its own seconds and
+// the "(no timer)" child makes the children add up to it, so widths are exact (selfValue off).
+const NO_TIMER = "(no timer)";
+function flameToken(name) {
+  if (name === NO_TIMER) return null;                     // hatched gray
+  if (name === "_compile.compile_inner") return "--fl-root";
+  if (name.startsWith("compile_attempt_")) return "--fl-d1";
+  // Blue ramp of its own (light mode one step darker than --dyn-*) so 12px labels pass 4.5:1.
+  return {
+    bytecode_tracing: "--fl-d2", variable_builder_call: "--fl-d3", get_fake_value: "--fl-d3", create_proxy: "--fl-d3",
+    wrap_to_fake_tensor_and_record: "--fl-d4",
+    "OutputGraph.call_user_compiler": "--aot-1", create_aot_dispatcher_function: "--aot-2",
+    aot_collect_metadata: "--aot-3", aot_trace_joint_graph: "--aot-3",
+    build_guards: "--series-2", gc: "--series-3", insert_deferred_runtime_asserts: "--series-3",
+  }[name] || "--series-other";
+}
+const FLAME_KEY = [
+  ["Dynamo", "--fl-d2"], ["AOTAutograd", "--aot-2"], ["guard build", "--series-2"],
+  ["gc, runtime asserts", "--series-3"], ["(no timer)", null],
+];
+// Text on a fill: near-black or white, whichever contrasts more (WCAG).
+function lum(hex) {
+  const c = hex.replace("#", "").match(/../g).map(h => parseInt(h, 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const inkOn = fill => contrast(fill, "#0b0b0b") >= contrast(fill, "#ffffff") ? "#0b0b0b" : "#ffffff";
+const timerTree = (model, i) => ((D.by_backend[BK].timers || {})[model] || [])[i] || null;
+// Library input: drop the restart attempts drawn inside their group (the group's other children
+// already cover their time) and the "other timers" group (no own time; may overlap anything).
+function flameData(n) {
+  return { name: n.name, value: n.value, calls: n.calls || 1, kind: n.kind || "timer",
+           children: (n.children || []).filter(c => c.kind !== "part" && c.value != null).map(flameData) };
+}
+function treeText(root) {
+  const rows = [];
+  const walk = (n, prefix, last, depth, parentS) => {
+    const conn = depth === 0 ? "" : (last ? "└─ " : "├─ ");
+    const s = n.value == null ? "" : n.value.toFixed(3) + " s";
+    const pct = n.value != null && parentS ? Math.round(100 * n.value / parentS) + "%" : "";
+    rows.push([prefix + conn + n.name, s, pct, n.calls > 1 ? "×" + n.calls : "", D.timer_desc[n.name] || "", n.kind === "rest"]);
+    const kids = n.children || [];
+    kids.forEach((c, k) => walk(c, prefix + (depth === 0 ? "" : (last ? "   " : "│  ")), k === kids.length - 1, depth + 1, n.value));
+  };
+  walk(root, "", true, 0, null);
+  const w = Math.max(...rows.map(r => r[0].length));
+  return rows.map(([a, b, c, d, e, muted]) => {
+    const line = `${a.padEnd(w)}  ${b.padStart(9)}  ${c.padStart(4)}  ${d.padStart(4)}  ${e}`.trimEnd();
+    return muted ? `<span class="muted">${esc(line)}</span>` : esc(line);
+  }).join("\n");
+}
+function timersCard(i, q) {
+  const r = D.runs[i];
+  const models = D.models.filter(m => timerTree(m, i));
+  const head = `<h2>Compile time by PyTorch timer, ${esc(r.date)}</h2>`;
+  if (!models.length) return `<section class="card">${head}<p class="empty">Timer data is recorded from runs made after Dec 2026.</p></section>`;
+  const model = models.includes(q.model) ? q.model : models[0];
+  return `<section class="card" id="timers-card">
+    <div class="card-head"><div>${head}
+      <p class="desc">PyTorch's own dynamo_timed timers for one model, nested as Dynamo runs them; each block's width is its time. Hatched blocks are time inside a timer that none of its child timers covers. Hover or tap a block for details; click to zoom in, click a faded block above or press Esc to zoom out.</p></div>
+      <div class="sel"><label>Model<select id="t-model">${models.map(m => `<option${m === model ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label></div></div>
+    <div class="flame-bar"><div class="flame-key">${FLAME_KEY.map(([l, t]) => `<span><i style="background:${t ? `var(${t})` : "repeating-linear-gradient(135deg,var(--fl-none) 0 3px,var(--fl-hatch) 3px 5px)"}"></i>${esc(l)}</span>`).join("")}</div>
+      ${HAS_FLAME ? `<button type="button" id="t-reset" disabled>Zoom out</button>` : ""}</div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <pattern id="fl-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="6" height="6" style="fill:var(--fl-none)"></rect><rect width="2" height="6" style="fill:var(--fl-hatch)"></rect></pattern></defs></svg>
+    <div class="flame" id="flame"></div>
+    <details><summary>Show as table</summary><div class="tablewrap"><pre class="tree mono" id="t-tree"></pre></div></details>
+  </section>`;
+}
+let flameState = null;   // {chart, el, root, zoomed}
+function drawFlame(i, model) {
+  const el = document.getElementById("flame");
+  if (!el) return;
+  const tree = timerTree(model, i);
+  document.getElementById("t-tree").innerHTML = treeText(tree);
+  if (!HAS_FLAME) { el.innerHTML = NO_LIB; return; }
+  const data = flameData(tree);
+  const total = data.value || 1;
+  const fills = new Map();
+  const fillOf = name => { const t = flameToken(name); if (!fills.has(name)) fills.set(name, t ? css(t) : css("--fl-none")); return fills.get(name); };
+  el.innerHTML = "";
+  const width = Math.max(200, el.clientWidth);
+  const depth = n => 1 + Math.max(0, ...(n.children || []).map(depth));
+  const chart = flamegraph()
+    .width(width).cellHeight(22).height(22 * depth(data)).inverted(true).selfValue(false).sort(false)
+    .transitionDuration(250).minFrameSize(1)
+    .setColorMapper(d => flameToken(d.data.name) === null ? "url(#fl-hatch)" : fillOf(d.data.name))
+    .onClick(() => { setTimeout(decorate, 300); const b = document.getElementById("t-reset"); if (b) b.disabled = false; });
+  chart.tooltip(false);
+  d3.select(el).datum(data).call(chart);
+  const fmtS = v => v >= 0.1 ? v.toFixed(2) + " s" : v >= 0.001 ? (v * 1000).toFixed(1) + " ms" : (v * 1000).toFixed(2) + " ms";
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = "12px system-ui, -apple-system, 'Segoe UI', sans-serif";
+  // Label colour and what fits: name + seconds, else the name (ellipsized), else nothing.
+  function decorate() {
+    d3.select(el).selectAll("g").each(function (d) {
+      const div = this.querySelector("div"), fo = this.querySelector("foreignObject");
+      if (!div || !fo) return;
+      const w = +fo.getAttribute("width") - 12;
+      const secs = fmtS(d.data.value);
+      div.dataset.s = secs;
+      div.style.color = this.classList.contains("fade") ? css("--text-primary")
+        : flameToken(d.data.name) === null ? css("--text-secondary") : inkOn(fillOf(d.data.name));
+      div.dataset.fit = ctx.measureText(d.data.name + "  " + secs).width <= w ? "full" : w >= 28 ? "name" : "none";
+    });
+  }
+  decorate();
+  flameState = { chart, el, total, decorate };
+  const tipHTML = d => {
+    const p = d.parent ? d.parent.data.value : null, v = d.data.value;
+    const desc = d.data.name === NO_TIMER ? "time inside the parent timer not covered by any child timer" : D.timer_desc[d.data.name] || "";
+    return `<div class="t mono" style="overflow-wrap:anywhere">${esc(d.data.name)}</div>${desc ? `<div style="color:var(--text-secondary);margin-bottom:4px">${esc(desc)}</div>` : ""}
+      <div class="r"><span>Time</span><span>${fmtS(v)}</span></div>
+      ${p ? `<div class="r"><span>Of ${esc(d.parent.data.name)}</span><span>${(100 * v / p).toFixed(1)}%</span></div>` : ""}
+      <div class="r"><span>Of total compile</span><span>${(100 * v / total).toFixed(1)}%</span></div>
+      ${d.data.kind !== "rest" ? `<div class="r"><span>Calls</span><span>${d.data.calls}</span></div>` : ""}`;
+  };
+  const frameAt = e => { const g = e.target.closest && e.target.closest("g"); return g && el.contains(g) ? g : null; };
+  // Touch: the first tap on a block shows its numbers, a second tap on it zooms; the mouse
+  // events a browser fakes after a tap are ignored so they don't hide the tooltip again.
+  let touch = false, tapped = null;
+  el.addEventListener("mousemove", e => { if (touch) return; const g = frameAt(e); if (g) showTip(tipHTML(g.__data__), e.clientX, e.clientY); else hideTip(); });
+  el.addEventListener("mouseleave", () => { if (!touch) hideTip(); });
+  el.addEventListener("pointerdown", e => { touch = e.pointerType !== "mouse"; }, true);
+  el.addEventListener("click", e => {
+    const g = frameAt(e);
+    if (!touch || !g) return;
+    if (tapped !== g) { e.stopPropagation(); tapped = g; showTip(tipHTML(g.__data__), e.clientX, e.clientY); }
+    else { tapped = null; hideTip(); }
+  }, true);
+}
+function resetFlame() {
+  if (!flameState || !flameState.el.isConnected) return;
+  flameState.chart.resetZoom(); setTimeout(flameState.decorate, 300);
+  const b = document.getElementById("t-reset"); if (b) b.disabled = true;
+}
+addEventListener("keydown", e => { if (e.key === "Escape") resetFlame(); });
+// A tap outside the flame graph closes its tooltip.
+addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && flameState && !flameState.el.contains(e.target)) hideTip(); });
+function wireTimers(i, q) {
+  const sel = document.getElementById("t-model");
+  if (!sel) return;
+  const draw = () => drawFlame(i, sel.value);
+  sel.addEventListener("change", () => {
+    history.replaceState(null, "", `#/latest?run=${encodeURIComponent(D.runs[i].run_id)}&model=${encodeURIComponent(sel.value)}`);
+    hideTip(); draw(); const b = document.getElementById("t-reset"); if (b) b.disabled = true;
+  });
+  const reset = document.getElementById("t-reset"); if (reset) reset.addEventListener("click", resetFlame);
+  onResize(draw);   // theme change re-reads the colours
+  let lastW = document.getElementById("flame").clientWidth, rt;
+  const ro = new ResizeObserver(() => {
+    const el = document.getElementById("flame");
+    if (!el) { ro.disconnect(); return; }
+    if (el.clientWidth === lastW) return;
+    lastW = el.clientWidth; clearTimeout(rt); rt = setTimeout(() => { draw(); const b = document.getElementById("t-reset"); if (b) b.disabled = true; }, 150);
+  });
+  ro.observe(document.getElementById("flame"));
+}
+
+// Graphs metric list. "Compile time" is stacked bars (STACKS); phases and sub-timers are not line
+// metrics here (Compare still has them; Run details has the timer flame graph). URLs for removed
+// metrics (e.g. dynamo_breakdown, aot_breakdown) fall back to Compile time (metric=breakdown).
 const GRAPH_GROUPS = [
   ["Compile time", ["breakdown"]],
-  ["Inside bytecode tracing", ["sub_variable_builder", "sub_fake", "sub_fake_wrap", "sub_fake_prop", "sub_create_proxy"]],
-  ["Inside AOTAutograd", ["aot_metadata", "aot_joint_graph", "aot_other"]],
   ["Counts", ["graphs", "graph_breaks", "recompiles", "guard_count"]],
   ["Other", ["guard_eval_us", "startup_compile_s", "first_rep_total"]],
 ];
-// Graphs-only labels, matching the Run details chart.
-const GRAPH_LABEL = { aot_metadata: "AOTAutograd: metadata", aot_joint_graph: "AOTAutograd: joint graph", aot_other: "AOTAutograd: other" };
-const gLabel = m => GRAPH_LABEL[m] || METRICS[m].label;
+const gLabel = m => METRICS[m].label;
 function viewGraphs(q) {
   const GMETRICS = GRAPH_GROUPS.flatMap(([, ms]) => ms);
   const metric = GMETRICS.includes(q.metric) ? q.metric : "breakdown";
-  const isBreakdown = metric === "breakdown";
+  const isBreakdown = metric in STACKS;
   const focus = D.models.includes(q.model) ? q.model : null;
   const models = focus ? [focus, ...D.models.filter(m => m !== focus)] : D.models;
   const selHTML = `<div class="sel">
@@ -989,17 +1113,17 @@ function viewGraphs(q) {
           <p class="desc" style="margin:0">${esc(METRIC_DESC[metric])}</p></div>
         ${selHTML}
       </div>
-      ${isBreakdown ? `<div style="margin-top:12px;margin-bottom:-10px">${splitLegendHTML()}</div>` : ""}
+      ${isBreakdown ? `<div style="margin-top:12px;margin-bottom:-10px">${stackLegendHTML(metric)}</div>` : ""}
     </section>
     <div class="multiples">${models.map((m, k) => `<section class="card"${m === focus ? ' style="border-color:var(--series-1)"' : ""}><h3>${esc(m)}</h3><div id="g-${k}"></div></section>`).join("")}</div>
-    <p class="desc" style="margin:10px 0 24px">Each chart has its own scale. Click a ${isBreakdown ? "bar" : "point"} to compare that run with the one before.</p>`;
+    <p class="desc" style="margin:10px 0 24px">Each chart has its own scale.${D.runs.length > 1 ? ` Click a ${isBreakdown ? "bar" : "point"} to compare that run with the one before.` : ""}</p>`;
   document.getElementById("g-metric").addEventListener("change", go);
   models.forEach((m, k) => {
     const box = document.getElementById("g-" + k);
     const pick = idx => { if (idx > 0) location.hash = compareHref(idx - 1, idx, CMP_METRICS.includes(metric) ? metric : "total"); };
     if (isBreakdown) {
-      if (D.values[m].total.every(v => v == null)) { box.innerHTML = '<p class="empty">No results for this model yet.</p>'; return; }
-      onResize(() => breakdownChart(box, { model: m, onPick: pick }));
+      if (D.values[m][STACKS[metric].total].every(v => v == null)) { box.innerHTML = '<p class="empty">No results for this model yet.</p>'; return; }
+      onResize(() => breakdownChart(box, { model: m, metric, onPick: pick }));
       return;
     }
     const values = D.values[m][metric];
@@ -1050,7 +1174,8 @@ function viewHelp() {
 
       <h3>Metrics</h3>
       <dl>${Object.keys(METRIC_DESC).map(k => `<dt>${esc(METRICS[k].label)}</dt><dd>${esc(METRIC_DESC[k])}</dd>`).join("")}</dl>
-      <p>The sub-phases (variable building, fake tensors, graph nodes) are timers Dynamo already has inside tracing. They nest (variable building includes fake-tensor wrapping), so they don't add up to tracing. Fake tensors = wrapping real tensors + propagating each op on fake tensors.</p>
+      <p>The sub-phases (variable building, fake tensors, graph nodes) are timers Dynamo already has inside tracing. Some nest: variable building includes fake-tensor wrapping, and fake tensors = wrapping real tensors + propagating each op on fake tensors. Variable building, fake tensor propagation and graph nodes don't overlap; the site's build checks that together they fit inside tracing, within 2%, for every run and model.</p>
+      <p>On Graphs, "Compile time" stacks Dynamo and AOTAutograd for each run. Click a bar to compare that run with the one before. On Run details, "Compile time by PyTorch timer" shows one model's dynamo_timed timers as a flame graph: each block's width is its time, nested as PyTorch runs them, with hatched blocks for time inside a timer that none of its child timers covers. It needs the raw data the runner records from December 2026 on.</p>
       <p>Only phases PyTorch times itself are shown; finer splits would need timers added upstream.</p>
 
       <p>AOTAutograd's parts come from its own timers: <code>create_aot_dispatcher_function</code> (the AOT total), <code>aot_collect_metadata</code> and <code>aot_trace_joint_graph</code> (training only, so 0 here). Graph capture, compile and the rest are not timed separately, so they are shown together as what's left over.</p>
@@ -1061,7 +1186,7 @@ function viewHelp() {
       <h3>How runs are measured</h3>
       <ul>
         <li>pytorch's <code>benchmarks/dynamo/huggingface.py</code> model loader, checked out at the nightly's own commit; inference, batch size 1.</li>
-        <li>Each model gets one fresh process, pinned to one CPU core with one thread. The process loads the model, runs it once eagerly and compiles a small warm-up function (so import time does not count as compile time; that warm-up is recorded as "Startup compile"). Then it compiles the model ${D.reps} times: before each repetition it resets Dynamo, clears the metrics, the sympy cache (as PyTorch's own compile-time benchmarks do) and runs the garbage collector. The site shows the median of the ${D.reps}; the first, coldest repetition is also kept as "First-repetition total". Runs before December 2026 used one process per repetition.${oldReps.length ? ` Earlier runs used fewer repetitions (${oldReps.map(x => esc(x.date) + ": " + x.reps).join(", ")}); the Runs page lists the count for each run.` : ""}</li>
+        <li>Each model gets one fresh process, pinned to one CPU core with one thread. The process loads the model, runs it once eagerly and compiles a small warm-up function (so import time does not count as compile time; that warm-up is recorded as "Startup compile"). Then it compiles the model ${D.reps} times: before each repetition it resets Dynamo, clears the metrics, the sympy cache (as PyTorch's own compile-time benchmarks do) and runs the garbage collector. The site shows the median of the ${D.reps}; the first, coldest repetition is also kept as "First-repetition total". Runs before December 2026 used one process per repetition.${oldReps.length ? ` Some runs used a different number of repetitions (${oldReps.map(x => esc(x.date) + ": " + x.reps).join(", ")}); the Runs page lists the count for each run.` : ""}</li>
         <li>Hardware: ${esc(r ? r.cpu_model : "a 32-core AMD Threadripper")}, shared with other users. The load average is recorded with every run and flagged on the Runs page when it is high.</li>
       </ul>
 
@@ -1123,9 +1248,9 @@ if (!D) {
 } else {
   const r = D.runs[lastIdx];
   document.getElementById("subtitle").textContent =
-    `${D.models.length} HuggingFace models · ${D.reps} repetitions each · aot_eager backend · CPU${r ? " · Python " + r.python : ""} · updated weekly`;
+    `${D.models.length} HuggingFace models · ${(r && runInfo(r).reps) || D.reps} repetition${((r && runInfo(r).reps) || D.reps) === 1 ? "" : "s"} each · aot_eager backend · CPU${r ? " · Python " + r.python : ""} · updated weekly`;
   document.getElementById("footer").textContent = r
-    ? `${D.runs.length} runs · last ${r.date} · torch ${r.torch_version} · ${r.cpu_model} (${r.host}) · generated ${D.generated}`
+    ? `${D.runs.length} run${D.runs.length === 1 ? "" : "s"} · last ${r.date} · torch ${r.torch_version} · ${r.cpu_model} (${r.host}) · generated ${D.generated}`
     : `No runs yet · generated ${D.generated}`;
   route();
 }
