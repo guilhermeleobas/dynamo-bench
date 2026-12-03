@@ -1,7 +1,7 @@
 # dynamo-bench
 
 Weekly benchmarks of **where TorchDynamo's compile time goes** (bytecode tracing, guard building,
-guard evaluation, restarts, AOTAutograd, …) on 16 HuggingFace models, run against each Saturday's
+guard evaluation, restarts, AOTAutograd, …) on 22 HuggingFace models, run against each Saturday's
 PyTorch nightly on CPU.
 
 **Dashboard: https://guilhermeleobas.github.io/dynamo-bench/**

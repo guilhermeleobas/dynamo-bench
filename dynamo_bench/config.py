@@ -5,7 +5,6 @@ MODELS = [
     "GPT2ForSequenceClassification",
     "T5ForConditionalGeneration",
     "AllenaiLongformerBase",
-    "Qwen/Qwen3-0.6B",
     "openai/whisper-tiny",
     # Added Dec 2026 (all from pytorch's huggingface_models_list.txt, built from config).
     "AlbertForMaskedLM",
@@ -18,6 +17,21 @@ MODELS = [
     "BartForCausalLM",
     "GPTNeoForCausalLM",
     "M2M100ForConditionalGeneration",
+    # Added Dec 2026: the rest of huggingface_models_list.txt, minus DebertaV2ForMaskedLM (see
+    # above), the license-gated LLMs (Llama-3.2-1B, gemma-2-2b, gemma-3-4b-it), and the ones that
+    # took over 10 min per model process (Qwen3.5-0.8B, Mistral-7B-Instruct-v0.3) or won't fit in
+    # RAM (gpt-oss-20b). Qwen/Qwen3-0.6B was dropped for the same reason (~12 min per process).
+    # Also left out, as near-duplicates of an architecture already listed: T5Small and
+    # MT5ForConditionalGeneration (T5), DistillGPT2 (GPT2), GPTNeoForSequenceClassification,
+    # GPTJForQuestionAnswering, BlenderbotForCausalLM, MBartForCausalLM and PLBartForCausalLM (Bart),
+    # RobertaForCausalLM and MegatronBertForCausalLM (Bert).
+    "BlenderbotForConditionalGeneration",
+    "ElectraForCausalLM",
+    "GPTJForCausalLM",
+    "LayoutLMForMaskedLM",
+    "PegasusForCausalLM",
+    "TrOCRForCausalLM",
+    "XGLMForCausalLM",
 ]
 
 REPS = 5

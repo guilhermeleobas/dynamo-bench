@@ -315,7 +315,7 @@ const METRICS = {
 const METRIC_DESC = {
   breakdown: "Total compile time of each run, stacked as Dynamo and AOTAutograd. Both are medians over repetitions, so the bar can differ from the total by a fraction of a percent. Run details splits one run further, by PyTorch timer.",
   total: "Time Dynamo spent compiling the model's first call: tracing, building guards and any restarts (plus AOTAutograd with aot_eager).",
-  dynamo_total: "Dynamo's own compile time: the total minus AOTAutograd, i.e. tracing, guard build, restarts and other. Same as the total under eager.",
+  dynamo_total: "Dynamo's own compile time: the total minus AOTAutograd, i.e. tracing, guard build, restarts and other.",
   tracing: "Time Dynamo spent stepping through the model's Python bytecode and recording the graph, excluding discarded attempts.",
   guard_build: "Time spent turning the trace's assumptions into the guards checked on every later call.",
   restarts: "Tracing work thrown away when Dynamo had to start a frame over, usually because of a graph break.",
@@ -325,7 +325,7 @@ const METRIC_DESC = {
   graph_breaks: "Number of places where Dynamo had to stop the graph and fall back to Python.",
   recompiles: "Number of times a frame was compiled again because its guards failed.",
   guard_count: "Total number of guards across all compiled frames.",
-  aot_autograd: "With aot_eager, time AOTAutograd spent re-tracing Dynamo's graph into an ATen graph (functionalization and metadata collection). Zero with eager.",
+  aot_autograd: "Time AOTAutograd spent re-tracing Dynamo's graph into an ATen graph (functionalization and metadata collection).",
   aot_metadata: "Part of AOTAutograd: a functionalized run of the graph on fake tensors that finds input mutations, aliasing and output metadata.",
   aot_joint_graph: "Part of AOTAutograd, training only: tracing the joint forward + backward graph. Zero for these inference runs.",
   aot_other: "\"AOTAutograd: other\": AOTAutograd time minus metadata collection and joint graph, i.e. graph capture, compile and other work PyTorch does not time separately (mostly re-tracing Dynamo's graph into an ATen graph with make_fx, functionalization and decompositions).",

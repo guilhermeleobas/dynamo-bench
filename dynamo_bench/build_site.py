@@ -20,11 +20,9 @@ BUCKETS = [
     {"key": "guard_build", "label": "Guard build"},
     {"key": "restarts", "label": "Restarts"},
     {"key": "other", "label": "Other"},
-    # Only non-zero under aot_eager; the site hides it for eager.
     {"key": "aot_autograd", "label": "AOTAutograd"},
 ]
-# The site shows aot_eager only. Eager rows (the November 2026 backfill) stay on disk in runs/
-# but are not exported.
+# The site shows aot_eager only; any other backend's rows in runs/ are not exported.
 BACKENDS = ["aot_eager"]
 SITE_BACKEND = "aot_eager"
 TIME_METRICS = ["total", "tracing", "guard_build", "restarts", "guard_eval_us"]

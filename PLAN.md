@@ -1,6 +1,6 @@
 # dynamo-bench — plan
 
-Goal: every Saturday, compile 6 HuggingFace models with Dynamo against that day's PyTorch nightly,
+Goal: every Saturday, compile 22 HuggingFace models with Dynamo against that day's PyTorch nightly,
 record **where Dynamo tracing time goes** (bytecode tracing, guard build, guard eval, restarts, …),
 and publish the results to a custom GitHub Pages dashboard.
 
@@ -18,19 +18,19 @@ The tooling has three layers:
 |---|----------|--------|
 | D1 | Cadence | **Weekly, Saturday 23:00** (bench machine local time, cron `0 23 * * 6`). Each run uses that Saturday's torch nightly. |
 | D2 | Hardware | **Bench machine, CPU only.** AMD Ryzen Threadripper 3970X (Zen 2, 32 cores / 64 threads, 1 NUMA node), 251 GB RAM. Shared machine (several logged-in users, load avg ~1–2.5 at the time of checking). Noise controls: pin each benchmark process to one physical core away from cpu 0 (e.g. `taskset -c 8`) and keep its SMT sibling (cpu 40) idle; `OMP_NUM_THREADS=1`; governor is `schedutil`, so ask the admin to switch it to `performance` during the run (needs root), else record it; log `uptime` and logged-in users with each run. Disk: `/home` has 261 GB free (92% used) and `/` has 122 GB free. Estimated need is 10–15 GB (pixi envs + HF weights), so `/home` is fine; prune old pixi caches monthly (`pixi clean cache`). |
-| D3 | Backend | **`aot_eager`** for the weekly runs: Dynamo + AOTAutograd, no Inductor. The Dynamo-only number is the Dynamo buckets of that run (`dynamo_total` = total − AOTAutograd); AOTAutograd is its own bucket. `--backends eager` stays available as an opt-in. The 4 backfilled November 2026 runs used `eager` and stay viewable under that backend. |
+| D3 | Backend | **`aot_eager`** for the weekly runs: Dynamo + AOTAutograd, no Inductor. The Dynamo-only number is the Dynamo buckets of that run (`dynamo_total` = total − AOTAutograd); AOTAutograd is its own bucket. `--backends eager` stays available as an opt-in, but the dashboard shows aot_eager only. |
 | D4 | Torch source | **Nightly wheel (CPU index)**, re-resolved by `pixi update torch` at the start of each run and committed in `pixi.lock` with the results. The pytorch checkout for the runner scripts is pinned to the wheel's `torch.version.git_version`. |
 | D5 | Where it runs | **Bench machine**, via a user crontab (or systemd user timer) that runs `pixi run all` and pushes results to the `data` branch. Needs a deploy key on the bench machine scoped to this repo. |
 | D6 | Dashboard | **Custom static dashboard on GitHub Pages** (§6), fed from CSV (§5). |
 | D7 | Python | **3.12** for everything. |
-| D8 | Models | **6 hand-picked HuggingFace models** (§2). |
+| D8 | Models | **22 HuggingFace models** (§2). |
 
 ---
 
 ## 2. Models: HuggingFace
 
-A fixed, hand-picked list of **16 models** from pytorch's HF suite, kept in `config.py`. Each covers a
-different architecture or Dynamo stress point:
+A fixed list of **22 models** from pytorch's HF suite, kept in `config.py`. The first 15 were
+hand-picked, each for a different architecture or Dynamo stress point:
 
 | Model | Why |
 |-------|-----|
@@ -38,7 +38,6 @@ different architecture or Dynamo stress point:
 | `GPT2ForSequenceClassification` | Classic decoder |
 | `T5ForConditionalGeneration` | Encoder-decoder |
 | `AllenaiLongformerBase` | Heavy Python control flow; historically graph-break prone |
-| `Qwen/Qwen3-0.6B` | Modern LLM code paths (masking utils, KV cache) |
 | `openai/whisper-tiny` | Audio encoder-decoder |
 | `AlbertForMaskedLM` | Encoder with one layer's weights shared across all layers |
 | `DistilBertForMaskedLM` | Small encoder (6 layers) |
@@ -51,9 +50,25 @@ different architecture or Dynamo stress point:
 | `GPTNeoForCausalLM` | Alternating local/global attention |
 | `M2M100ForConditionalGeneration` | Encoder-decoder translation model |
 
-The first 6 have been run since November 2026; the other 10 were added in December 2026 and
-backfilled on the same four November nightlies (aot_eager only). The older eager rows exist only
-for the first 6.
+`Qwen/Qwen3-0.6B` was on this list until December 2026 and was dropped: its fixed 1000-token input
+makes each model process take ~12 min on one core (eager warm-up plus 5 compiled calls).
+
+The other 7 come from the rest of `huggingface_models_list.txt`:
+`BlenderbotForConditionalGeneration`, `ElectraForCausalLM`, `GPTJForCausalLM`, `LayoutLMForMaskedLM`,
+`PegasusForCausalLM`, `TrOCRForCausalLM`, `XGLMForCausalLM`. They were added in December 2026
+(aot_eager, ~1.3–7.2 s per rep). Ten more from that file were benchmarked too, then left out as
+near-duplicates of an architecture already listed, so one regression doesn't show up as several rows:
+`T5Small` and `MT5ForConditionalGeneration` (T5), `DistillGPT2` (GPT2),
+`GPTNeoForSequenceClassification`, `GPTJForQuestionAnswering`, `BlenderbotForCausalLM`,
+`MBartForCausalLM` and `PLBartForCausalLM` (Bart), `RobertaForCausalLM` and `MegatronBertForCausalLM`
+(Bert). Their rows stay in `runs/` but the dashboard doesn't show them.
+
+In December 2026 all six runs (2026-10-24 to 2026-11-28) were rerun on one machine (a Threadripper
+2970WX), aot_eager only, replacing the earlier mixed-machine runs and their eager
+rows. Left out: `DebertaV2ForMaskedLM` (above), the license-gated `meta-llama/Llama-3.2-1B`,
+`google/gemma-2-2b` and `google/gemma-3-4b-it`, `Qwen/Qwen3.5-0.8B` and
+`mistralai/Mistral-7B-Instruct-v0.3` (each over 10 min per model process), and `openai/gpt-oss-20b`
+(too big for CPU RAM).
 
 None of these is license-gated. The list changes only when we edit it.
 
@@ -72,13 +87,11 @@ Rules:
 | Setup (`pixi update torch`, env sync, pytorch checkout) | ~5 min. First run only: +5–10 min for HF weight downloads |
 | 5 small models (load + warm-up + 5 reps in one process, aot_eager) | ~25 s–1 min each, ~5 min |
 | The 10 models added Dec 2026 (same procedure) | ~1 min each, ~11 min (measured) |
-| Qwen3-0.6B: eager warm-up ~2 min + 5 × ~2 min compiled call (1000-token input on one core) | ~12 min |
+| The 7 models added later in Dec 2026 | ~2–3 min each, ~20 min (on a 2970WX) |
 | Export + push | < 1 min |
-| **Total** | **~30–40 min** (measured Dec 2026 backfill: ~17 min per nightly for the first 6 models + ~11 min for the other 10), done before midnight Saturday |
+| **Total** | **~45 min** (on a 2970WX), done before midnight Saturday |
 
 Hard cap: a 30 min timeout per model process (covers load, warm-up and all reps) and a 3 h timeout for the whole run.
-
-**Open question**: Qwen's fixed 1000-token input dominates the runtime because each compiled call also runs the forward. Shortening it would cut ~10 min, but changes what is measured (input-shape-dependent guards and fake-tensor shapes). Not changed for now.
 
 ### 2b. Microbenchmarks
 
@@ -133,7 +146,7 @@ tasks. Timeout: 30 min per model.
 
 ## 5. Result storage
 
-Data volume: about 16 models × ~10 metrics ≈ **~160 rows per week, ~8k rows per year**.
+Data volume: about 22 models × ~10 metrics ≈ **~220 rows per week, ~11k rows per year**.
 
 **CSV only.**
 
