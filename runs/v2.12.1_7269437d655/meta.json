@@ -1,0 +1,23 @@
+{
+ "schema_version": 2,
+ "run_id": "v2.12.1_7269437d655",
+ "date": "v2.12.1",
+ "torch_version": "2.12.1+cpu",
+ "torch_commit": "7269437d655783a26cba32aa88195b741ff496aa",
+ "transformers_version": "5.14.1",
+ "python": "3.12.16",
+ "host": "bench-1",
+ "cpu_model": "AMD Ryzen Threadripper 2970WX 24-Core Processor",
+ "governor": "schedutil",
+ "cpu_pin": "8",
+ "batch_size": 1,
+ "backends": {
+  "aot_eager": {
+   "run_started_utc": "2026-12-04T03:11:23+00:00",
+   "run_finished_utc": "2026-12-04T03:41:28+00:00",
+   "load_avg": 2.5,
+   "reps": 5,
+   "process_per": "model"
+  }
+ }
+}

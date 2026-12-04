@@ -70,6 +70,12 @@ rows. Left out: `DebertaV2ForMaskedLM` (above), the license-gated `meta-llama/Ll
 `mistralai/Mistral-7B-Instruct-v0.3` (each over 10 min per model process), and `openai/gpt-oss-20b`
 (too big for CPU RAM).
 
+The dashboard also has the PyTorch releases 2.12.1, 2.13.0, 2.14.1 and 2.15.0 (latest patch of each,
+CPU wheels), run once in December 2026 on the same machine and shown before the nightlies
+(`pixi run backfill 2.12.1 ... --pin-after=<date>`; run dirs `runs/v<version>_<commit>/`). They use
+pytorch's benchmarks at the release commit but keep transformers at the nightlies' pin, so only torch
+changes.
+
 None of these is license-gated. The list changes only when we edit it.
 
 Rules:

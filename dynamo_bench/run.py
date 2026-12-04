@@ -204,10 +204,14 @@ def worker(model_name: str, raw_out: pathlib.Path, bench_dir: pathlib.Path, back
 
 # ---------------------------------------------------------------- parent side
 def nightly_date(torch_version: str) -> str:
+    """2026-11-28 for a nightly; v2.15.0 for a release (so release runs don't look like nightlies)."""
     m = re.search(r"dev(\d{4})(\d{2})(\d{2})", torch_version)
-    if not m:
-        return dt.date.today().isoformat()
-    return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    if m:
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    m = re.match(r"(\d+\.\d+\.\d+)", torch_version)
+    if m:
+        return f"v{m.group(1)}"
+    return dt.date.today().isoformat()
 
 
 def run_model(model: str, bench_dir: pathlib.Path, timeout: int, backend: str, reps: int,

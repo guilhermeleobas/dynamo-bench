@@ -350,6 +350,7 @@ function fmt(metric, v) {
 function pct(r) { return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r * 100).toFixed(1) + "%"; }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 function shortDate(iso) {
+  if (iso.startsWith("v")) return iso;   // a release run, e.g. v2.14.1
   const d = new Date(iso + "T00:00:00");
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
@@ -1139,7 +1140,7 @@ function viewRuns() {
   view.innerHTML = `
     <section class="card">
       <h2>Runs</h2>
-      <p class="desc">One row per weekly run, newest first. The badge is the geomean change in total compile time vs the run before; click it to compare. Click a date for that run's details.</p>
+      <p class="desc">One row per run, newest first: the weekly nightlies, then the PyTorch releases (v2.12.1, …) they are compared against. The badge is the geomean change in total compile time vs the run before; click it to compare. Click a date or version for that run's details.</p>
       <div class="tablewrap"><table>
         <thead><tr><th>Date</th><th>vs previous</th><th>torch</th><th>Commit</th><th>transformers</th><th class="num">Reps</th><th class="num">Load avg</th><th>CPU governor</th><th class="num">Passed</th></tr></thead>
         <tbody>${D.runs.map((r, i) => {
@@ -1196,7 +1197,7 @@ function viewHelp() {
       <p>Compile time going up is a regression ❌; going down is an improvement ✅. The same holds for counts. Geomean change is the geometric mean of each model's target / base ratio.</p>
 
       <h3>Data</h3>
-      <p>Raw results live in <code>runs/&lt;date&gt;_&lt;commit&gt;/</code> (meta.json, models.csv, status.csv). Compare numbers only with this site's own history: PyTorch HUD measures compile time differently.</p>
+      <p>Raw results live in <code>runs/&lt;date&gt;_&lt;commit&gt;/</code> (releases: <code>runs/v&lt;version&gt;_&lt;commit&gt;/</code>) (meta.json, models.csv, status.csv). Compare numbers only with this site's own history: PyTorch HUD measures compile time differently.</p>
     </section>`;
 }
 

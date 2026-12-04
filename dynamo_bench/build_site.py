@@ -63,8 +63,15 @@ def load_runs() -> list[dict]:
         for k in ("load_avg", "reps"):
             meta.setdefault(k, pref.get(k))
         runs.append({"meta": meta, "vals": vals, "status": status})
-    runs.sort(key=lambda r: r["meta"]["date"])
+    runs.sort(key=lambda r: run_order(r["meta"]["date"]))
     return runs
+
+
+def run_order(date: str) -> tuple:
+    """Releases (date "v2.14.1", oldest version first) come before the nightlies (by date)."""
+    if date.startswith("v"):
+        return (0, tuple(int(x) for x in date[1:].split(".")), "")
+    return (1, (), date)
 
 
 def compute_flags(runs_meta, values):

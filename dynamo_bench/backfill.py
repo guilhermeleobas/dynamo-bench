@@ -8,9 +8,14 @@ the `backfill` pixi task). pixi.toml is left pinned to the LAST date given, or t
 --pin-after=DATE when given (torch, checkout and transformers; so dates can run newest first).
 The torch series (2.15.0, 2.16.0, ...) for each date is looked up on the nightly index.
 
+A release version (2.14.1) instead of a date runs that release's CPU wheel, with pytorch's
+benchmarks at the release commit; transformers stays at its current pin (so only torch changes),
+and the run is written as runs/v2.14.1_<commit>/. --runs-dir=ABS writes runs elsewhere.
+
     pixi run backfill 20261128 20261121 20261114 20261107 --pin-after=20261128
     pixi run backfill 20261128 --models=AlbertForMaskedLM,GoogleFnet   # only these models
     pixi run backfill 20261121 --setup-only   # pin and install that nightly, run nothing
+    pixi run backfill 2.12.1 2.13.0 --pin-after=20261128 --runs-dir=$PWD/runs-releases
 """
 
 from __future__ import annotations
@@ -24,6 +29,8 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOML = ROOT / "pixi.toml"
 INDEX = "https://download.pytorch.org/whl/nightly/cpu/torch/"
+NIGHTLY_INDEX = "https://download.pytorch.org/whl/nightly/cpu"
+RELEASE_INDEX = "https://download.pytorch.org/whl/cpu"
 _index_html: str | None = None
 
 
@@ -47,7 +54,9 @@ def sh(*cmd: str, capture: bool = False) -> str:
 def set_pin(name: str, spec: str) -> None:
     s = TOML.read_text()
     if name == "torch":
-        s2 = re.sub(r'(torch = \{ version = ")==[^"]+(")', rf"\g<1>=={spec}\g<2>", s)
+        index = NIGHTLY_INDEX if ".dev" in spec else RELEASE_INDEX
+        s2 = re.sub(r'(torch = \{ version = ")==[^"]+(", index = ")[^"]+(")',
+                    rf"\g<1>=={spec}\g<2>{index}\g<3>", s)
     else:
         s2 = re.sub(rf'^({re.escape(name)} = ")==[^"]+(")', rf"\g<1>=={spec}\g<2>", s, flags=re.M)
     if s2 == s and f"=={spec}" not in s:
@@ -60,20 +69,27 @@ def current_pin(name: str) -> str | None:
     return m.group(1) if m else None
 
 
-def run_date(date: str, models: list[str] | None = None, bench: bool = True) -> None:
-    set_pin("torch", torch_version(date))
+def is_release(arg: str) -> bool:
+    return re.fullmatch(r"\d+\.\d+\.\d+", arg) is not None
+
+
+def run_date(date: str, models: list[str] | None = None, bench: bool = True,
+             runs_dir: str | None = None) -> None:
+    release = is_release(date)
+    set_pin("torch", f"{date}+cpu" if release else torch_version(date))
     sh("pixi", "install", "-e", "hf")
     sh("pixi", "run", "-e", "hf", "fetch-pytorch")
     out = sh("pixi", "run", "-e", "hf", "python", "-c",
              "from dynamo_bench.fetch_pytorch import *; print(transformers_pin(checkout_dir(torch_commit())))",
              capture=True)
     pin = out.strip().splitlines()[-1]
-    if pin and pin != "None" and pin != current_pin("transformers"):
+    if not release and pin and pin != "None" and pin != current_pin("transformers"):
         print(f"transformers pin for {date}: {pin}", flush=True)
         set_pin("transformers", pin)
         sh("pixi", "install", "-e", "hf")
     if bench:
-        sh("pixi", "run", "-e", "hf", "bench", *(["--models", *models] if models else []))
+        sh("pixi", "run", "-e", "hf", "bench", *(["--models", *models] if models else []),
+           *(["--runs-dir", runs_dir] if runs_dir else []))
 
 
 def main() -> None:
@@ -81,13 +97,14 @@ def main() -> None:
     models_arg = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--models=")), None)
     models = [m for m in models_arg.split(",") if m] if models_arg else None
     setup_only = "--setup-only" in sys.argv[1:]
+    runs_dir = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--runs-dir=")), None)
     dates = [a for a in sys.argv[1:] if not a.startswith("--")]
     if not dates:
         raise SystemExit(__doc__)
     failed = []
     for d in dates:
         try:
-            run_date(d, models, bench=not setup_only)
+            run_date(d, models, bench=not setup_only, runs_dir=runs_dir)
         except subprocess.CalledProcessError as e:
             print(f"!! {d} failed: {e}", flush=True)
             failed.append(d)
