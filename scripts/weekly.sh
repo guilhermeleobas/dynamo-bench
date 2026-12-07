@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Weekly run on the bench machine (cron, PLAN.md D1/D5): benchmark today's torch nightly,
-# commit runs/<date>_<commit>/ to main and push; the Pages workflow rebuilds the dashboard.
+# Weekly run on the bench machine (cron, PLAN.md D1/D5): benchmark today's torch nightly and
+# commit runs/<date>_<commit>/ to main in this clone. Pushing is optional (--push, needs a deploy
+# key); otherwise another machine copies the run dir and pushes it. Only runs/ is committed:
+# site/data.js is rebuilt by the Pages workflow.
 #
 # The machine is shared, so each attempt waits for a quiet machine (1-min load < 3 for 10 min,
 # giving up on waiting after WAIT_MAX_MIN), and an attempt whose peak load reached 3 is retried,
 # up to TRIES times. If every attempt was busy, the quietest one is kept (the site notes it).
 #
 #   crontab: 0 23 * * 6 $HOME/git/dynamo-bench-weekly/scripts/weekly.sh
-#   by hand: scripts/weekly.sh [YYYYMMDD] [--no-push]
+#   by hand: scripts/weekly.sh [YYYYMMDD] [--push]
 #
-# Pushes over SSH with the deploy key in $DEPLOY_KEY (write access to this repo only).
+# --push pushes over SSH with the deploy key in $DEPLOY_KEY (write access to this repo only).
 set -uo pipefail
 
 export PATH="$HOME/.pixi/bin:/usr/local/bin:/usr/bin:/bin"
@@ -21,10 +23,10 @@ TRIES=3
 WAIT_MAX_MIN=720
 QUIET_LOAD=3
 
-DATE="" PUSH=1
+DATE="" PUSH=0
 for a in "$@"; do
   case "$a" in
-    --no-push) PUSH=0 ;;
+    --push) PUSH=1 ;;
     *) DATE="$a" ;;
   esac
 done
@@ -51,7 +53,8 @@ peak_of() {
   python3 -c 'import json,sys; print(json.load(open(sys.argv[1] + "/meta.json"))["backends"]["aot_eager"]["load_avg"])' "$1" 2>/dev/null || echo 99
 }
 
-git checkout -q main && git pull -q --ff-only origin main || { echo "!! git pull failed"; exit 1; }
+# --rebase keeps an earlier week's run that was never pushed (it only touches its own runs/ dir).
+git checkout -q main && git pull -q --rebase origin main || { echo "!! git pull failed"; exit 1; }
 
 TMP="$ROOT/.cache/weekly"
 best="" best_peak=99
@@ -79,11 +82,10 @@ id=$(basename "$best")
 rm -rf "runs/$id"
 mv "$best" "runs/$id"
 rm -rf "$TMP"
-pixi run -e site build-site || { echo "!! build-site failed"; exit 1; }
 
 passed=$(grep -c ',pass,' "runs/$id/status.csv" || true)
 total=$(($(wc -l <"runs/$id/status.csv") - 1))
-git add "runs/$id" site/data.js
+git add "runs/$id"
 git commit -q -m "Weekly run $id ($passed/$total passed, peak load $best_peak)" || { echo "!! commit failed"; exit 1; }
 if [ $PUSH = 1 ]; then
   git push -q origin main || { echo "!! push failed"; exit 1; }
