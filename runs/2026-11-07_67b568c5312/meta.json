@@ -13,9 +13,9 @@
  "batch_size": 1,
  "backends": {
   "aot_eager": {
-   "run_started_utc": "2026-12-03T18:57:13+00:00",
-   "run_finished_utc": "2026-12-03T19:42:37+00:00",
-   "load_avg": 9.44,
+   "run_started_utc": "2026-12-07T21:15:48+00:00",
+   "run_finished_utc": "2026-12-07T21:46:13+00:00",
+   "load_avg": 2.26,
    "reps": 5,
    "process_per": "model"
   }
