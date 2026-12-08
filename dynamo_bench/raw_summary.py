@@ -37,8 +37,7 @@ def main() -> None:
             if r.get("guard_types"):
                 print("    guard types: " + ", ".join(f"{k}={v}" for k, v in r["guard_types"].items()))
             for name, s in sorted(r["events_s"].items(), key=lambda kv: -kv[1]):
-                n = len(r.get("event_durations_s", {}).get(name, []))
-                print(f"    {s:9.4f}s  {name}" + (f"  ({n} calls)" if n > 1 else ""))
+                print(f"    {s:9.4f}s  {name}")
             for cat, kv in r["counters"].items():
                 if kv:
                     items = ", ".join(f"{k.splitlines()[0][:70] if k else k}={v}" for k, v in kv.items())

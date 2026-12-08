@@ -17955,7 +17955,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.66595,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -17965,29 +17964,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 9.6325,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.58491,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.85372,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.7908,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 2.04557,
-              "calls": 4
+              "value": 2.04557
              },
              {
               "name": "aot_trace_joint_graph",
@@ -18010,22 +18004,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.16466,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 0.90113,
-            "calls": 7
+            "value": 0.90113
            },
            {
             "name": "variable_builder_call",
             "value": 0.66771,
-            "calls": 12,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.10001,
-              "calls": 9
+              "value": 0.10001
              },
              {
               "name": "(no timer)",
@@ -18036,8 +18026,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.29569,
-            "calls": 9
+            "value": 0.29569
            },
            {
             "name": "(no timer)",
@@ -18048,8 +18037,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.0792,
-          "calls": 4
+          "value": 0.0792
          },
          {
           "name": "(no timer)",
@@ -18060,13 +18048,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.31738,
-        "calls": 6
+        "value": 0.31738
        },
        {
         "name": "gc",
-        "value": 0.00274,
-        "calls": 6
+        "value": 0.00274
        },
        {
         "name": "(no timer)",
@@ -18078,7 +18064,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.59114,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -18088,29 +18073,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 9.61185,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.62614,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.47764,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.39088,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 1.56947,
-              "calls": 4
+              "value": 1.56947
              },
              {
               "name": "aot_trace_joint_graph",
@@ -18133,22 +18113,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.36387,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 0.9169,
-            "calls": 7
+            "value": 0.9169
            },
            {
             "name": "variable_builder_call",
             "value": 0.68077,
-            "calls": 10,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.10813,
-              "calls": 9
+              "value": 0.10813
              },
              {
               "name": "(no timer)",
@@ -18159,8 +18135,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.37327,
-            "calls": 9
+            "value": 0.37327
            },
            {
             "name": "(no timer)",
@@ -18171,8 +18146,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.07865,
-          "calls": 4
+          "value": 0.07865
          },
          {
           "name": "(no timer)",
@@ -18183,13 +18157,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.27499,
-        "calls": 6
+        "value": 0.27499
        },
        {
         "name": "gc",
-        "value": 0.00178,
-        "calls": 6
+        "value": 0.00178
        },
        {
         "name": "(no timer)",
@@ -18201,7 +18173,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.81136,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -18211,29 +18182,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 9.84493,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.62437,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.80067,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.65238,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 1.51298,
-              "calls": 4
+              "value": 1.51298
              },
              {
               "name": "aot_trace_joint_graph",
@@ -18256,22 +18222,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.40797,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 1.07091,
-            "calls": 7
+            "value": 1.07091
            },
            {
             "name": "variable_builder_call",
             "value": 0.69243,
-            "calls": 10,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.10524,
-              "calls": 9
+              "value": 0.10524
              },
              {
               "name": "(no timer)",
@@ -18282,8 +18244,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.36644,
-            "calls": 9
+            "value": 0.36644
            },
            {
             "name": "(no timer)",
@@ -18294,8 +18255,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.07938,
-          "calls": 4
+          "value": 0.07938
          },
          {
           "name": "(no timer)",
@@ -18306,13 +18266,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.29094,
-        "calls": 6
+        "value": 0.29094
        },
        {
         "name": "gc",
-        "value": 0.00217,
-        "calls": 6
+        "value": 0.00217
        },
        {
         "name": "(no timer)",
@@ -18324,7 +18282,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.9919,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -18334,29 +18291,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 9.80953,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.65866,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.59485,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.49848,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 1.49636,
-              "calls": 4
+              "value": 1.49636
              },
              {
               "name": "aot_trace_joint_graph",
@@ -18379,22 +18331,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.59567,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 1.06371,
-            "calls": 7
+            "value": 1.06371
            },
            {
             "name": "variable_builder_call",
             "value": 0.62911,
-            "calls": 10,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.15156,
-              "calls": 9
+              "value": 0.15156
              },
              {
               "name": "(no timer)",
@@ -18405,8 +18353,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.5069,
-            "calls": 9
+            "value": 0.5069
            },
            {
             "name": "(no timer)",
@@ -18417,8 +18364,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.07962,
-          "calls": 4
+          "value": 0.07962
          },
          {
           "name": "(no timer)",
@@ -18429,13 +18375,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.28619,
-        "calls": 6
+        "value": 0.28619
        },
        {
         "name": "gc",
-        "value": 0.00237,
-        "calls": 6
+        "value": 0.00237
        },
        {
         "name": "(no timer)",
@@ -18447,7 +18391,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.93192,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -18457,29 +18400,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 9.68153,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.66117,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.50099,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.39362,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 1.51001,
-              "calls": 4
+              "value": 1.51001
              },
              {
               "name": "aot_trace_joint_graph",
@@ -18502,22 +18440,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.58997,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 1.06333,
-            "calls": 7
+            "value": 1.06333
            },
            {
             "name": "variable_builder_call",
             "value": 0.60473,
-            "calls": 10,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.12653,
-              "calls": 9
+              "value": 0.12653
              },
              {
               "name": "(no timer)",
@@ -18528,8 +18462,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.50848,
-            "calls": 9
+            "value": 0.50848
            },
            {
             "name": "(no timer)",
@@ -18540,8 +18473,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.07876,
-          "calls": 4
+          "value": 0.07876
          },
          {
           "name": "(no timer)",
@@ -18552,13 +18484,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.29454,
-        "calls": 6
+        "value": 0.29454
        },
        {
         "name": "gc",
-        "value": 0.00153,
-        "calls": 6
+        "value": 0.00153
        },
        {
         "name": "(no timer)",
@@ -18570,7 +18500,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.7474,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -18580,29 +18509,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 9.53,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.66221,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.45293,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.34565,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 1.47215,
-              "calls": 4
+              "value": 1.47215
              },
              {
               "name": "aot_trace_joint_graph",
@@ -18625,22 +18549,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.46802,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 1.0014,
-            "calls": 7
+            "value": 1.0014
            },
            {
             "name": "variable_builder_call",
             "value": 0.58416,
-            "calls": 10,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.10726,
-              "calls": 9
+              "value": 0.10726
              },
              {
               "name": "(no timer)",
@@ -18651,8 +18571,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.36524,
-            "calls": 9
+            "value": 0.36524
            },
            {
             "name": "(no timer)",
@@ -18663,8 +18582,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.08173,
-          "calls": 4
+          "value": 0.08173
          },
          {
           "name": "(no timer)",
@@ -18675,13 +18593,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.3027,
-        "calls": 6
+        "value": 0.3027
        },
        {
         "name": "gc",
-        "value": 0.00167,
-        "calls": 6
+        "value": 0.00167
        },
        {
         "name": "(no timer)",
@@ -18693,7 +18609,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.95056,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -18703,29 +18618,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 9.70483,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.6726,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.5259,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.41642,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 1.49435,
-              "calls": 4
+              "value": 1.49435
              },
              {
               "name": "aot_trace_joint_graph",
@@ -18748,22 +18658,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.54176,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 1.00934,
-            "calls": 7
+            "value": 1.00934
            },
            {
             "name": "variable_builder_call",
             "value": 0.60191,
-            "calls": 10,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.11089,
-              "calls": 9
+              "value": 0.11089
              },
              {
               "name": "(no timer)",
@@ -18774,8 +18680,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.39233,
-            "calls": 9
+            "value": 0.39233
            },
            {
             "name": "(no timer)",
@@ -18786,8 +18691,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.08202,
-          "calls": 4
+          "value": 0.08202
          },
          {
           "name": "(no timer)",
@@ -18798,13 +18702,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.31382,
-        "calls": 6
+        "value": 0.31382
        },
        {
         "name": "gc",
-        "value": 0.00175,
-        "calls": 6
+        "value": 0.00175
        },
        {
         "name": "(no timer)",
@@ -18816,7 +18718,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.2301,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -18826,29 +18727,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 9.07992,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.59066,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.37985,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.2841,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 1.47098,
-              "calls": 4
+              "value": 1.47098
              },
              {
               "name": "aot_trace_joint_graph",
@@ -18871,22 +18767,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.07694,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 1.00592,
-            "calls": 7
+            "value": 1.00592
            },
            {
             "name": "variable_builder_call",
             "value": 0.57698,
-            "calls": 10,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.10744,
-              "calls": 9
+              "value": 0.10744
              },
              {
               "name": "(no timer)",
@@ -18897,8 +18789,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.37607,
-            "calls": 9
+            "value": 0.37607
            },
            {
             "name": "(no timer)",
@@ -18909,8 +18800,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.07984,
-          "calls": 4
+          "value": 0.07984
          },
          {
           "name": "(no timer)",
@@ -18921,13 +18811,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.31156,
-        "calls": 6
+        "value": 0.31156
        },
        {
         "name": "gc",
-        "value": 0.00174,
-        "calls": 6
+        "value": 0.00174
        },
        {
         "name": "(no timer)",
@@ -18939,7 +18827,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.49189,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -18949,29 +18836,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 9.33523,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.60574,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.52914,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.42718,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 1.51437,
-              "calls": 4
+              "value": 1.51437
              },
              {
               "name": "aot_trace_joint_graph",
@@ -18994,22 +18876,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.20313,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 1.03927,
-            "calls": 7
+            "value": 1.03927
            },
            {
             "name": "variable_builder_call",
             "value": 0.57094,
-            "calls": 10,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.10684,
-              "calls": 9
+              "value": 0.10684
              },
              {
               "name": "(no timer)",
@@ -19020,8 +18898,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.37903,
-            "calls": 9
+            "value": 0.37903
            },
            {
             "name": "(no timer)",
@@ -19032,8 +18909,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.07912,
-          "calls": 4
+          "value": 0.07912
          },
          {
           "name": "(no timer)",
@@ -19044,13 +18920,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.31262,
-        "calls": 6
+        "value": 0.31262
        },
        {
         "name": "gc",
-        "value": 0.00161,
-        "calls": 6
+        "value": 0.00161
        },
        {
         "name": "(no timer)",
@@ -19062,7 +18936,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.36017,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -19072,29 +18945,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 9.16422,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.60101,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.39263,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.28609,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 1.51204,
-              "calls": 4
+              "value": 1.51204
              },
              {
               "name": "aot_trace_joint_graph",
@@ -19117,22 +18985,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.16327,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 1.0555,
-            "calls": 7
+            "value": 1.0555
            },
            {
             "name": "variable_builder_call",
             "value": 0.57353,
-            "calls": 10,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.10977,
-              "calls": 9
+              "value": 0.10977
              },
              {
               "name": "(no timer)",
@@ -19143,8 +19007,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.3673,
-            "calls": 9
+            "value": 0.3673
            },
            {
             "name": "(no timer)",
@@ -19155,8 +19018,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.08017,
-          "calls": 4
+          "value": 0.08017
          },
          {
           "name": "(no timer)",
@@ -19167,13 +19029,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.34353,
-        "calls": 6
+        "value": 0.34353
        },
        {
         "name": "gc",
-        "value": 0.00171,
-        "calls": 6
+        "value": 0.00171
        },
        {
         "name": "(no timer)",
@@ -19185,7 +19045,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 10.05798,
-      "calls": 6,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -19195,29 +19054,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 8.91432,
-          "calls": 6,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 0.59849,
-          "calls": 3,
           "kind": "part"
          },
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 5.1844,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 5.08026,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 1.44775,
-              "calls": 4
+              "value": 1.44775
              },
              {
               "name": "aot_trace_joint_graph",
@@ -19240,22 +19094,18 @@ window.DASH_DATA = {
          {
           "name": "bytecode_tracing",
           "value": 4.11995,
-          "calls": 9,
           "children": [
            {
             "name": "get_fake_value",
-            "value": 0.99621,
-            "calls": 7
+            "value": 0.99621
            },
            {
             "name": "variable_builder_call",
             "value": 0.56909,
-            "calls": 10,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.10789,
-              "calls": 9
+              "value": 0.10789
              },
              {
               "name": "(no timer)",
@@ -19266,8 +19116,7 @@ window.DASH_DATA = {
            },
            {
             "name": "create_proxy",
-            "value": 0.36677,
-            "calls": 9
+            "value": 0.36677
            },
            {
             "name": "(no timer)",
@@ -19278,8 +19127,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.07966,
-          "calls": 4
+          "value": 0.07966
          },
          {
           "name": "(no timer)",
@@ -19290,13 +19138,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.3142,
-        "calls": 6
+        "value": 0.3142
        },
        {
         "name": "gc",
-        "value": 0.00175,
-        "calls": 6
+        "value": 0.00175
        },
        {
         "name": "(no timer)",
@@ -19310,7 +19156,6 @@ window.DASH_DATA = {
      {
       "name": "_compile.compile_inner",
       "value": 5.02678,
-      "calls": 13,
       "children": [
        {
         "name": "compile_attempt_* (all attempts)",
@@ -19320,29 +19165,24 @@ window.DASH_DATA = {
          {
           "name": "compile_attempt_0",
           "value": 3.57866,
-          "calls": 13,
           "kind": "part"
          },
          {
           "name": "compile_attempt_1",
           "value": 1.11982,
-          "calls": 7,
           "kind": "part"
          },
          {
           "name": "bytecode_tracing",
           "value": 3.22265,
-          "calls": 20,
           "children": [
            {
             "name": "variable_builder_call",
             "value": 0.87309,
-            "calls": 27,
             "children": [
              {
               "name": "wrap_to_fake_tensor_and_record",
-              "value": 0.20281,
-              "calls": 17
+              "value": 0.20281
              },
              {
               "name": "(no timer)",
@@ -19353,13 +19193,11 @@ window.DASH_DATA = {
            },
            {
             "name": "get_fake_value",
-            "value": 0.42101,
-            "calls": 12
+            "value": 0.42101
            },
            {
             "name": "create_proxy",
-            "value": 0.21297,
-            "calls": 17
+            "value": 0.21297
            },
            {
             "name": "(no timer)",
@@ -19371,17 +19209,14 @@ window.DASH_DATA = {
          {
           "name": "OutputGraph.call_user_compiler",
           "value": 0.89701,
-          "calls": 4,
           "children": [
            {
             "name": "create_aot_dispatcher_function",
             "value": 0.84788,
-            "calls": 4,
             "children": [
              {
               "name": "aot_collect_metadata",
-              "value": 0.28844,
-              "calls": 4
+              "value": 0.28844
              },
              {
               "name": "aot_trace_joint_graph",
@@ -19403,8 +19238,7 @@ window.DASH_DATA = {
          },
          {
           "name": "insert_deferred_runtime_asserts",
-          "value": 0.02712,
-          "calls": 4
+          "value": 0.02712
          },
          {
           "name": "(no timer)",
@@ -19415,13 +19249,11 @@ window.DASH_DATA = {
        },
        {
         "name": "build_guards",
-        "value": 0.36353,
-        "calls": 10
+        "value": 0.36353
        },
        {
         "name": "gc",
-        "value": 0.00533,
-        "calls": 13
+        "value": 0.00533
        },
        {
         "name": "(no timer)",

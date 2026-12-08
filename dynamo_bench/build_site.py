@@ -115,7 +115,7 @@ def compute_flags(runs_meta, values):
 def timer_trees(run_id: str, backend: str) -> dict[str, dict]:
     """{model: PyTorch's timer tree} for one run, from runs/<run>/raw/ via dynamo_bench.timers
     (same parent map, "(no timer)" remainders and restart grouping as `pixi run timers`).
-    Nodes are compact for data.js: {name, value: seconds, calls (when > 1), kind (unless
+    Nodes are compact for data.js: {name, value: seconds, kind (unless
     "timer"), children (when any)}; descriptions go once into data.js's timer_desc.
     Runs without raw/ give {}."""
     from dynamo_bench import derive, timers
@@ -126,8 +126,6 @@ def timer_trees(run_id: str, backend: str) -> dict[str, dict]:
 
     def compact(n: dict) -> dict:
         out = {"name": n["name"], "value": None if n["s"] is None else round(n["s"], 5)}
-        if n["calls"] and n["calls"] > 1:
-            out["calls"] = n["calls"]
         if n["kind"] != "timer":
             out["kind"] = n["kind"]
         if n["children"]:

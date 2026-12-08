@@ -958,7 +958,7 @@ const timerTree = (model, i) => ((D.by_backend[BK].timers || {})[model] || [])[i
 // Library input: drop the restart attempts drawn inside their group (the group's other children
 // already cover their time) and the "other timers" group (no own time; may overlap anything).
 function flameData(n) {
-  return { name: n.name, value: n.value, calls: n.calls || 1, kind: n.kind || "timer",
+  return { name: n.name, value: n.value, kind: n.kind || "timer",
            children: (n.children || []).filter(c => c.kind !== "part" && c.value != null).map(flameData) };
 }
 function treeText(root) {
@@ -967,14 +967,14 @@ function treeText(root) {
     const conn = depth === 0 ? "" : (last ? "└─ " : "├─ ");
     const s = n.value == null ? "" : n.value.toFixed(3) + " s";
     const pct = n.value != null && parentS ? Math.round(100 * n.value / parentS) + "%" : "";
-    rows.push([prefix + conn + n.name, s, pct, n.calls > 1 ? "×" + n.calls : "", D.timer_desc[n.name] || "", n.kind === "rest"]);
+    rows.push([prefix + conn + n.name, s, pct, D.timer_desc[n.name] || "", n.kind === "rest"]);
     const kids = n.children || [];
     kids.forEach((c, k) => walk(c, prefix + (depth === 0 ? "" : (last ? "   " : "│  ")), k === kids.length - 1, depth + 1, n.value));
   };
   walk(root, "", true, 0, null);
   const w = Math.max(...rows.map(r => r[0].length));
-  return rows.map(([a, b, c, d, e, muted]) => {
-    const line = `${a.padEnd(w)}  ${b.padStart(9)}  ${c.padStart(4)}  ${d.padStart(4)}  ${e}`.trimEnd();
+  return rows.map(([a, b, c, e, muted]) => {
+    const line = `${a.padEnd(w)}  ${b.padStart(9)}  ${c.padStart(4)}  ${e}`.trimEnd();
     return muted ? `<span class="muted">${esc(line)}</span>` : esc(line);
   }).join("\n");
 }
@@ -1042,8 +1042,7 @@ function drawFlame(i, model) {
     return `<div class="t mono" style="overflow-wrap:anywhere">${esc(d.data.name)}</div>${desc ? `<div style="color:var(--text-secondary);margin-bottom:4px">${esc(desc)}</div>` : ""}
       <div class="r"><span>Time</span><span>${fmtS(v)}</span></div>
       ${p ? `<div class="r"><span>Of ${esc(d.parent.data.name)}</span><span>${(100 * v / p).toFixed(1)}%</span></div>` : ""}
-      <div class="r"><span>Of total compile</span><span>${(100 * v / total).toFixed(1)}%</span></div>
-      ${d.data.kind !== "rest" ? `<div class="r"><span>Calls</span><span>${d.data.calls}</span></div>` : ""}`;
+      <div class="r"><span>Of total compile</span><span>${(100 * v / total).toFixed(1)}%</span></div>`;
   };
   const frameAt = e => { const g = e.target.closest && e.target.closest("g"); return g && el.contains(g) ? g : null; };
   // Touch: the first tap on a block shows its numbers, a second tap on it zooms; the mouse
